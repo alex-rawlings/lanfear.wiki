@@ -28,12 +28,16 @@ is trivially fast even for millions of orbits.
 
 ### *class* OrbitClass
 
+`OrbitClass(*values)`
+
 Bases: [`IntEnum`](https://docs.python.org/3/library/enum.html#enum.IntEnum)
 
-Enumeration of orbit families assigned by [`classify_orbits()`](#classify_orbitsresults-circ_thresh07-freq_tol001-amp_frac005-planar_thresh002-resonance_max_order5-resonance_tol001-inner_outer_ratio10-irregular_amp_frac01-irregular_tol002-irregular_max_order6-n_workersnone).
+Enumeration of orbit families assigned by [`classify_orbits()`](#classify_orbits).
 
 
 ### *class* OrbitFamily
+
+`OrbitFamily(*values)`
 
 Bases: [`IntEnum`](https://docs.python.org/3/library/enum.html#enum.IntEnum)
 
@@ -46,9 +50,11 @@ dichotomy.
 
 ### *class* OrbitClassification
 
+`OrbitClassification(labels, circulation, tube_axis, planarity, resonance, resonance_order, class_names=<factory>, radius=None, radius_orbit_averaged=None, ids=None, fundamentals=None)`
+
 Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
-Result of [`classify_orbits()`](#classify_orbitsresults-circ_thresh07-freq_tol001-amp_frac005-planar_thresh002-resonance_max_order5-resonance_tol001-inner_outer_ratio10-irregular_amp_frac01-irregular_tol002-irregular_max_order6-n_workersnone) (all arrays indexed like the orbits).
+Result of [`classify_orbits()`](#classify_orbits) (all arrays indexed like the orbits).
 
 **Parameters:**
 
@@ -61,10 +67,10 @@ Result of [`classify_orbits()`](#classify_orbitsresults-circ_thresh07-freq_tol00
 | **resonance** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) primitive resonance vector (all zero if none found). |
 | **resonance_order** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) L1 order `\|n\|_1` of the resonance (0 if none found). |
 | **class_names** | [*dict*](https://docs.python.org/3/library/stdtypes.html#dict) *,* *optional* | Mapping from integer label to name, used by [`names`](#property-names--ndarray) and [`counts()`](#counts). Defaults to the detailed `CLASS_NAMES`; a condensed result (from [`condense_families()`](#condense_families)) carries `CONDENSED_NAMES`. |
-| **radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) characteristic radius of each orbit, in *physical* length units. This is the instantaneous snapshot radius (the orbit’s radius at integration start, measured from the galaxy centre) and is the default binning radius for [`plot_class_fractions()`](#plot_class_fractionsedges-per_bintrue-radiusnone-axnone-kwargs). Recorded by [`classify_orbits()`](#classify_orbitsresults-circ_thresh07-freq_tol001-amp_frac005-planar_thresh002-resonance_max_order5-resonance_tol001-inner_outer_ratio10-irregular_amp_frac01-irregular_tol002-irregular_max_order6-n_workersnone); `None` when no radius is available. |
-| **radius_orbit_averaged** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) time-averaged radius `r_mean` of each orbit, in *physical* length units. Pass this to [`plot_class_fractions()`](#plot_class_fractionsedges-per_bintrue-radiusnone-axnone-kwargs) as `radius=` to bin on the orbit-averaged radius instead of the snapshot radius. Recorded by [`classify_orbits()`](#classify_orbitsresults-circ_thresh07-freq_tol001-amp_frac005-planar_thresh002-resonance_max_order5-resonance_tol001-inner_outer_ratio10-irregular_amp_frac01-irregular_tol002-irregular_max_order6-n_workersnone); `None` when not available. |
-| **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) particle ID of each orbit, recorded by [`classify_orbits()`](#classify_orbitsresults-circ_thresh07-freq_tol001-amp_frac005-planar_thresh002-resonance_max_order5-resonance_tol001-inner_outer_ratio10-irregular_amp_frac01-irregular_tol002-irregular_max_order6-n_workersnone) and used by [`compare()`](#compareother) to match particles between two classifications. `None` when not available. |
-| **fundamentals** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N, 3) signed fundamental frequency per axis, recorded by [`classify_orbits()`](#classify_orbitsresults-circ_thresh07-freq_tol001-amp_frac005-planar_thresh002-resonance_max_order5-resonance_tol001-inner_outer_ratio10-irregular_amp_frac01-irregular_tol002-irregular_max_order6-n_workersnone) when frequency data is available and used by [`plot_frequency_map()`](#plot_frequency_mapaxnone-colourmapnone-marker_size60-alpha08-legendtrue). `None` when not available. |
+| **radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) characteristic radius of each orbit, in *physical* length units. This is the instantaneous snapshot radius (the orbit’s radius at integration start, measured from the galaxy centre) and is the default binning radius for [`plot_class_fractions()`](#plot_class_fractions). Recorded by [`classify_orbits()`](#classify_orbits); `None` when no radius is available. |
+| **radius_orbit_averaged** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) time-averaged radius `r_mean` of each orbit, in *physical* length units. Pass this to [`plot_class_fractions()`](#plot_class_fractions) as `radius=` to bin on the orbit-averaged radius instead of the snapshot radius. Recorded by [`classify_orbits()`](#classify_orbits); `None` when not available. |
+| **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) particle ID of each orbit, recorded by [`classify_orbits()`](#classify_orbits) and used by [`compare()`](#compare) to match particles between two classifications. `None` when not available. |
+| **fundamentals** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N, 3) signed fundamental frequency per axis, recorded by [`classify_orbits()`](#classify_orbits) when frequency data is available and used by [`plot_frequency_map()`](#plot_frequency_map). `None` when not available. |
 
 
 
@@ -79,7 +85,7 @@ Per-orbit class name strings.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### counts()
+#### counts
 
 Count the orbits in each family.
 
@@ -89,7 +95,9 @@ Count the orbits in each family.
   [dict](https://docs.python.org/3/library/stdtypes.html#dict)
 
 
-#### mask(cls)
+#### mask
+
+`mask(cls)`
 
 Boolean mask selecting orbits of a given family.
 
@@ -105,7 +113,9 @@ Boolean mask selecting orbits of a given family.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### get_class_ids(cls)
+#### get_class_ids
+
+`get_class_ids(cls)`
 
 Particle IDs of the orbits belonging to a given family.
 
@@ -123,7 +133,7 @@ Particle IDs of the orbits belonging to a given family.
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If this classification carries no particle IDs.
 
 
-#### condense_families()
+#### condense_families
 
 Group the orbit subclasses into the box/tube dichotomy.
 
@@ -142,7 +152,9 @@ resonance) are carried through unchanged.
   [OrbitClassification](#class-orbitclassification)
 
 
-#### plot_class_fractions(edges, per_bin=True, radius=None, ax=None, \*\*kwargs)
+#### plot_class_fractions
+
+`plot_class_fractions(edges, per_bin=True, radius=None, ax=None, **kwargs)`
 
 Plot the relative frequency of each orbit class in radial bins.
 
@@ -169,7 +181,9 @@ line per class present).
   * [**ImportError**](https://docs.python.org/3/library/exceptions.html#ImportError) – If matplotlib is not installed.
 
 
-#### plot_class_histograms(ax=None, \*\*kwargs)
+#### plot_class_histograms
+
+`plot_class_histograms(ax=None, **kwargs)`
 
 Bar chart of the number of orbits in each class.
 
@@ -190,7 +204,9 @@ x-axis label and the bar height the number of orbits (from
   matplotlib.axes.Axes
 
 
-#### plot_frequency_map(ax=None, colourmap=None, marker_size=6.0, alpha=0.8, legend=True)
+#### plot_frequency_map
+
+`plot_frequency_map(ax=None, colourmap=None, marker_size=6.0, alpha=0.8, legend=True)`
 
 Frequency map: scatter of the fundamental-frequency ratios by class.
 
@@ -218,7 +234,9 @@ from `analyse_family()` / `analyse_states()`).
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If the classification carries no frequency data.
 
 
-#### compare(other)
+#### compare
+
+`compare(other)`
 
 Compare per-particle classifications across two or more snapshots.
 
@@ -227,7 +245,7 @@ in *every* classification are compared; particles missing from any one
 snapshot are dropped. This is useful for tracking how orbit families
 change as a system evolves, either between two snapshots or across a
 whole sequence of them (e.g. to draw a multi-column
-[`ClassificationComparison.plot_sankey()`](#plot_sankeyaxnone-colourmapnone-node_width003-alpha06-stage_labelsnone)).
+[`ClassificationComparison.plot_sankey()`](#plot_sankey)).
 
 No temporal order is assumed: `self` is treated as the first stage
 and `other` (or each element of `other`, in order) as the
@@ -256,14 +274,16 @@ pass them in the order they should be compared.
 
 ### *class* ClassificationComparison
 
+`ClassificationComparison(ids, labels, names, changed, class_names)`
+
 Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
 Per-particle comparison of two or more [`OrbitClassification`](#class-orbitclassification) stages.
 
-Produced by [`OrbitClassification.compare()`](#compareother). All per-particle arrays
+Produced by [`OrbitClassification.compare()`](#compare). All per-particle arrays
 are aligned and indexed identically, ordered by matched particle ID.
 `labels`/`names`/`class_names` hold one entry per stage, in the
-order passed to [`OrbitClassification.compare()`](#compareother) (`self` first, then
+order passed to [`OrbitClassification.compare()`](#compare) (`self` first, then
 each `other`). `before`/`after` refer to the first and last stage
 respectively, by convention only, and remain available as a convenience
 for the common two-stage comparison.
@@ -341,7 +361,9 @@ Label-to-name mapping at the first stage (see `class_names`).
 Label-to-name mapping at the last stage (see `class_names`).
 
 
-#### transition_matrix(stage=0)
+#### transition_matrix
+
+`transition_matrix(stage=0)`
 
 Count matrix of family transitions between two consecutive stages.
 
@@ -349,7 +371,7 @@ Count matrix of family transitions between two consecutive stages.
 
 | Name | Type | Description |
 |---|---|---|
-| **stage** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Index of the earlier stage in the pair to compare (`0` is `self` vs the first `other` passed to [`OrbitClassification.compare()`](#compareother)). Defaults to `0`, the only valid value for a plain two-stage (before/after) comparison. |
+| **stage** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Index of the earlier stage in the pair to compare (`0` is `self` vs the first `other` passed to [`OrbitClassification.compare()`](#compare)). Defaults to `0`, the only valid value for a plain two-stage (before/after) comparison. |
 
 * **Returns:**
   * **row_names** (*list of str*) – Class names of stage `stage`, one per matrix row.
@@ -362,13 +384,15 @@ Count matrix of family transitions between two consecutive stages.
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `stage` does not index a valid consecutive stage pair.
 
 
-#### plot_sankey(ax=None, colourmap=None, node_width=0.03, alpha=0.6, stage_labels=None)
+#### plot_sankey
+
+`plot_sankey(ax=None, colourmap=None, node_width=0.03, alpha=0.6, stage_labels=None)`
 
 Draw a Sankey diagram of the family flow across two or more stages.
 
 Draws one node column per classification stage (`self` followed, in
 order, by each `other` passed to
-[`OrbitClassification.compare()`](#compareother)), with ribbons between every pair
+[`OrbitClassification.compare()`](#compare)), with ribbons between every pair
 of consecutive columns whose width is proportional to the number of
 particles that moved from the source family to the destination
 family. Node heights are the family totals within that stage, so a
@@ -393,7 +417,9 @@ family that keeps most of its members shows one dominant self-flow.
       stage.
 
 
-### classify_orbits(results, circ_thresh=0.7, freq_tol=0.01, amp_frac=0.05, planar_thresh=0.02, resonance_max_order=5, resonance_tol=0.01, inner_outer_ratio=1.0, irregular_amp_frac=0.1, irregular_tol=0.02, irregular_max_order=6, n_workers=None)
+### classify_orbits
+
+`classify_orbits(results, circ_thresh=0.7, freq_tol=0.01, amp_frac=0.05, planar_thresh=0.02, resonance_max_order=5, resonance_tol=0.01, inner_outer_ratio=1.0, irregular_amp_frac=0.1, irregular_tol=0.02, irregular_max_order=6, n_workers=None)`
 
 Classify the orbits in an `OrbitResults`.
 

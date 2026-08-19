@@ -5,7 +5,7 @@ Package-wide logging for lanfear.
 A single logger named `"lanfear"` is configured when the package is imported;
 every module logs through a child of it (`logging.getLogger(__name__)`), so all
 records flow to one handler. Control the verbosity from a calling script with
-[`set_verbosity()`](#set_verbositylevel):
+[`set_verbosity()`](#set_verbosity):
 
 ```default
 import lanfear as lf
@@ -18,7 +18,9 @@ package logger does not propagate, do not interfere with the application’s roo
 logging configuration.
 
 
-### get_logger(name=None)
+### get_logger
+
+`get_logger(name=None)`
 
 Return the package logger or a named child of it.
 
@@ -34,7 +36,9 @@ Return the package logger or a named child of it.
   [logging.Logger](https://docs.python.org/3/library/logging.html#logging.Logger)
 
 
-### configure(level=30)
+### configure
+
+`configure(level=30)`
 
 Attach the default stderr handler to the package logger.
 
@@ -53,7 +57,9 @@ will not add a duplicate handler.
   [logging.Logger](https://docs.python.org/3/library/logging.html#logging.Logger)
 
 
-### set_verbosity(level)
+### set_verbosity
+
+`set_verbosity(level)`
 
 Set the verbosity of the lanfear package logger.
 

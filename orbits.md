@@ -21,12 +21,14 @@ and set `OMP_NUM_THREADS` for per-rank threading (hybrid MPI+OpenMP).
 
 ### *class* OrbitResults
 
+`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals=None, lines=None)`
+
 Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
 Per-orbit integration/analysis results (populated on the root rank only).
 
 `fundamentals` and `lines` carry the frequency data classification
-needs; [`analyse_family()`](#analyse_familypotential-particles-familystar-n_periods50-n_samples8192-abs_tol1e-10-rel_tol1e-09-n_lines4-commauto-root0-progresstrue) / [`analyse_states()`](#analyse_statesscf-states-n_periods50-n_samples8192-abs_tol1e-10-rel_tol1e-09-n_lines4-commauto-root0-progresstrue) always populate them,
+needs; [`analyse_family()`](#analyse_family) / [`analyse_states()`](#analyse_states) always populate them,
 and they are `None` only for results constructed directly without a
 frequency analysis. All frequencies are signed angular frequencies in HO
 units (rad / HO time); a
@@ -50,7 +52,9 @@ for physical angular frequency.
 
 
 
-#### column(name)
+#### column
+
+`column(name)`
 
 Return the named summary column.
 
@@ -100,7 +104,7 @@ Ratios of the fundamental frequencies (a classification building block).
       `analyse_states`).
 
 
-#### to_dict()
+#### to_dict
 
 Flatten the results into a `name -> array` dictionary.
 
@@ -111,14 +115,16 @@ Flatten the results into a `name -> array` dictionary.
   [dict](https://docs.python.org/3/library/stdtypes.html#dict)
 
 
-#### save(path)
+#### save
+
+`save(path)`
 
 Write these results to a compact `.npz` file.
 
 Orbit integration is expensive, so this saves everything needed to
 rebuild the [`OrbitResults`](#class-orbitresults) (per-orbit summary, IDs, column names,
 the integration metadata, and the frequency data when present) into a
-single NumPy archive. Reload it with [`load()`](#classmethod-loadpath) to resume analysis
+single NumPy archive. Reload it with [`load()`](#classmethod-load) to resume analysis
 (classification, plotting) without re-integrating.
 
 The archive is *uncompressed*, and the large per-orbit float arrays
@@ -127,7 +133,7 @@ narrowed to float32: this data barely compresses (it is float64
 mantissas), so DEFLATE was paying full CPU cost on both save and load
 for close to no size benefit, while narrowing the dtype shrinks the
 file *and* removes that cost – both faster to write and, more
-importantly, much faster for [`load()`](#classmethod-loadpath) to read back.
+importantly, much faster for [`load()`](#classmethod-load) to read back.
 
 **Parameters:**
 
@@ -141,15 +147,17 @@ importantly, much faster for [`load()`](#classmethod-loadpath) to read back.
   [str](https://docs.python.org/3/library/stdtypes.html#str)
 
 
-#### *classmethod* load(path)
+#### *classmethod* load
 
-Reconstruct an [`OrbitResults`](#class-orbitresults) saved by [`save()`](#savepath).
+`load(path)`
+
+Reconstruct an [`OrbitResults`](#class-orbitresults) saved by [`save()`](#save).
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **path** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *or* [*os.PathLike*](https://docs.python.org/3/library/os.html#os.PathLike) | A `.npz` file written by [`save()`](#savepath). |
+| **path** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *or* [*os.PathLike*](https://docs.python.org/3/library/os.html#os.PathLike) | A `.npz` file written by [`save()`](#save). |
 
 * **Returns:**
   **results** – The reconstructed results, including frequency data if it was saved.
@@ -159,7 +167,9 @@ Reconstruct an [`OrbitResults`](#class-orbitresults) saved by [`save()`](#savepa
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If the file is not a lanfear `OrbitResults` archive.
 
 
-#### classify(\*\*kwargs)
+#### classify
+
+`classify(**kwargs)`
 
 Classify these orbits into families.
 
@@ -167,7 +177,7 @@ Classify these orbits into families.
 
 | Name | Type | Description |
 |---|---|---|
-| **\*\*kwargs** |  | Passed through to [`lanfear.classify.classify_orbits()`](classification.md#classify_orbitsresults-circ_thresh07-freq_tol001-amp_frac005-planar_thresh002-resonance_max_order5-resonance_tol001-inner_outer_ratio10-irregular_amp_frac01-irregular_tol002-irregular_max_order6-n_workersnone). |
+| **\*\*kwargs** |  | Passed through to [`lanfear.classify.classify_orbits()`](classification.md#classify_orbits). |
 
 * **Returns:**
   **classification** – The per-orbit family labels and diagnostics.
@@ -175,7 +185,9 @@ Classify these orbits into families.
   [lanfear.classify.OrbitClassification](classification.md#class-orbitclassification)
 
 
-### analyse_states(scf, states, n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True)
+### analyse_states
+
+`analyse_states(scf, states, n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True)`
 
 Integrate and frequency-analyse HO-unit states, MPI-distributed.
 
@@ -206,7 +218,9 @@ per axis (the frequency data that drives classification).
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None]
 
 
-### analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True)
+### analyse_family
+
+`analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True)`
 
 Integrate and frequency-analyse every particle of the given family.
 

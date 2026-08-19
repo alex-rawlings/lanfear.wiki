@@ -15,6 +15,8 @@ fractional agreement – the `< X%` check in the workflow.
 
 ### *class* ValidationResult
 
+`ValidationResult(radii, rel_error, median, p90, worst)`
+
 Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
 Summary of the SCF-vs-direct comparison (dimensionless relative errors).
@@ -31,7 +33,9 @@ Summary of the SCF-vs-direct comparison (dimensionless relative errors).
 
 
 
-#### passed(tolerance)
+#### passed
+
+`passed(tolerance)`
 
 Test whether the fit meets a tolerance.
 
@@ -48,6 +52,8 @@ Test whether the fit meets a tolerance.
 
 
 ### *class* TruncationSweep
+
+`TruncationSweep(n_max_values, l_max_at_n, median_error_vs_n, l_max_values, n_max_at_l, median_error_vs_l)`
 
 Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
@@ -71,7 +77,9 @@ the field; continued improvement means the order is still too low.
 
 
 
-#### plot(axes=None)
+#### plot
+
+`plot(axes=None)`
 
 Plot the median validation error against `n_max` and `l_max`.
 
@@ -89,13 +97,15 @@ Plot the median validation error against `n_max` and `l_max`.
 
 ### *class* Potential
 
+`Potential(scf, scale_radius, field_mass, field_pos_ho, field_mass_ho, G=43009.1)`
+
 Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
 Analytical potential (SCF field + softened point-mass black holes).
 
 Wrap a built C++ SCF potential and record its unit system.
 
-Most callers should use [`from_particles()`](#classmethod-from_particlesparticles-n_max-l_max-bh_softening0001-g430091) rather than constructing
+Most callers should use [`from_particles()`](#classmethod-from_particles) rather than constructing
 this directly.
 
 **Parameters:**
@@ -121,7 +131,9 @@ The underlying picklable C++ potential (for the orbit drivers).
   lanfear._core.SCFPotential
 
 
-#### *classmethod* from_particles(particles, n_max, l_max, bh_softening=0.001, G=43009.1)
+#### *classmethod* from_particles
+
+`from_particles(particles, n_max, l_max, bh_softening=0.001, G=43009.1)`
 
 Build the analytical potential from a prepared ParticleSystem.
 
@@ -141,7 +153,9 @@ Build the analytical potential from a prepared ParticleSystem.
   [Potential](#class-potential)
 
 
-#### add_black_hole(mass, position, softening=0.001)
+#### add_black_hole
+
+`add_black_hole(mass, position, softening=0.001)`
 
 Add a softened point mass to the potential.
 
@@ -157,7 +171,9 @@ Add a softened point mass to the potential.
   None
 
 
-#### to_ho_state(pos_phys, vel_phys)
+#### to_ho_state
+
+`to_ho_state(pos_phys, vel_phys)`
 
 Convert physical positions/velocities to HO integration states.
 
@@ -175,7 +191,9 @@ Convert physical positions/velocities to HO integration states.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### period_to_physical(period_ho)
+#### period_to_physical
+
+`period_to_physical(period_ho)`
 
 Convert an HO-unit period/time to physical time units.
 
@@ -201,7 +219,9 @@ Number of black holes attached to the potential.
   [int](https://docs.python.org/3/library/functions.html#int)
 
 
-#### potential(points)
+#### potential
+
+`potential(points)`
 
 Evaluate the potential at physical Cartesian points.
 
@@ -217,7 +237,9 @@ Evaluate the potential at physical Cartesian points.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### acceleration(points)
+#### acceleration
+
+`acceleration(points)`
 
 Evaluate the acceleration at physical Cartesian points.
 
@@ -233,7 +255,9 @@ Evaluate the acceleration at physical Cartesian points.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### validate(n_shells=24, n_directions=64, r_range=None, softening=None, include_bh=False, seed=0)
+#### validate
+
+`validate(n_shells=24, n_directions=64, r_range=None, softening=None, include_bh=False, seed=0)`
 
 Compare the SCF potential against direct summation.
 
@@ -258,7 +282,9 @@ reports the fractional agreement.
   [ValidationResult](#class-validationresult)
 
 
-#### *classmethod* truncation_convergence(particles, n_max_values, l_max_values, G=43009.1, \*\*validate_kwargs)
+#### *classmethod* truncation_convergence
+
+`truncation_convergence(particles, n_max_values, l_max_values, G=43009.1, **validate_kwargs)`
 
 Validation-error-vs-truncation sweep (rebuilds the expansion).
 
@@ -267,7 +293,7 @@ the median SCF-vs-direct error, so convergence in `n_max` and `l_max`
 can be read off directly. `n_max` is swept at the largest `l_max` and
 vice versa. This is more expensive than
 `coefficient_power_spectrum()` (each point is a full build plus
-[`validate()`](#validaten_shells24-n_directions64-r_rangenone-softeningnone-include_bhfalse-seed0)), so use a modest grid (and/or a particle subsample).
+[`validate()`](#validate)), so use a modest grid (and/or a particle subsample).
 
 **Parameters:**
 
@@ -277,7 +303,7 @@ vice versa. This is more expensive than
 | **n_max_values** | *sequence* *of* [*int*](https://docs.python.org/3/library/functions.html#int) | Radial orders to test. |
 | **l_max_values** | *sequence* *of* [*int*](https://docs.python.org/3/library/functions.html#int) | Angular orders to test. |
 | **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system. |
-| **\*\*validate_kwargs** |  | Passed to [`validate()`](#validaten_shells24-n_directions64-r_rangenone-softeningnone-include_bhfalse-seed0) (e.g. `n_shells`, `n_directions`, `seed`). |
+| **\*\*validate_kwargs** |  | Passed to [`validate()`](#validate) (e.g. `n_shells`, `n_directions`, `seed`). |
 
 * **Returns:**
   **sweep** – The median error along each of the two truncation sweeps.
@@ -300,13 +326,15 @@ Use this for strongly flattened / disc-like systems; use `Potential`
 
 ### *class* DiscPotential
 
+`DiscPotential(core, scale_radius, field_mass, field_pos_ho, field_mass_ho, gram, G=43009.1)`
+
 Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
 Analytical disc potential (MN basis field + softened black holes).
 
 Wrap a built C++ disc potential and record its unit system.
 
-Most callers should use [`from_particles()`](#classmethod-from_particlesparticles-n_radial8-n_vert3-a_scalesnone-b_scalesnone-rcond00001-bh_softening0001-g430091) rather than constructing
+Most callers should use [`from_particles()`](#classmethod-from_particles-1) rather than constructing
 this directly.
 
 **Parameters:**
@@ -333,7 +361,9 @@ The underlying picklable C++ potential (for the orbit drivers).
   lanfear._core.DiscPotential
 
 
-#### *static* default_basis(pos_ho, n_radial=8, n_vert=3)
+#### *static* default_basis
+
+`default_basis(pos_ho, n_radial=8, n_vert=3)`
 
 Build a geometric grid of MN (radial, thickness) scales.
 
@@ -356,7 +386,9 @@ and a vertical scale becomes one basis member.
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray), [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)]
 
 
-#### *classmethod* from_particles(particles, n_radial=8, n_vert=3, a_scales=None, b_scales=None, rcond=0.0001, bh_softening=0.001, G=43009.1)
+#### *classmethod* from_particles
+
+`from_particles(particles, n_radial=8, n_vert=3, a_scales=None, b_scales=None, rcond=0.0001, bh_softening=0.001, G=43009.1)`
 
 Build the disc potential from a prepared ParticleSystem.
 
@@ -379,7 +411,9 @@ Build the disc potential from a prepared ParticleSystem.
   [DiscPotential](#class-discpotential)
 
 
-#### add_black_hole(mass, position, softening=0.001)
+#### add_black_hole
+
+`add_black_hole(mass, position, softening=0.001)`
 
 Add a softened point mass to the potential.
 
@@ -405,7 +439,9 @@ Number of black holes attached to the potential.
   [int](https://docs.python.org/3/library/functions.html#int)
 
 
-#### to_ho_state(pos_phys, vel_phys)
+#### to_ho_state
+
+`to_ho_state(pos_phys, vel_phys)`
 
 Convert physical positions/velocities to HO integration states.
 
@@ -422,7 +458,9 @@ Convert physical positions/velocities to HO integration states.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### potential(points)
+#### potential
+
+`potential(points)`
 
 Evaluate the potential at physical Cartesian points.
 
@@ -438,7 +476,9 @@ Evaluate the potential at physical Cartesian points.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### acceleration(points)
+#### acceleration
+
+`acceleration(points)`
 
 Evaluate the acceleration at physical Cartesian points.
 
@@ -454,7 +494,9 @@ Evaluate the acceleration at physical Cartesian points.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### validate(n_points=2000, softening=None, include_bh=False, seed=0)
+#### validate
+
+`validate(n_points=2000, softening=None, include_bh=False, seed=0)`
 
 Compare the disc-basis potential to direct summation.
 

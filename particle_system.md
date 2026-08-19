@@ -14,6 +14,8 @@ profile), and the mass unit is the total field (non-BH) mass.
 
 ### *class* ParticleSystem
 
+`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None)`
+
 Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 
 A collection of simulation particles.
@@ -34,7 +36,9 @@ and `mass`/`ids`/`species` have shape `(N,)`.
 
 
 
-#### *classmethod* from_gadget_hdf5(filename)
+#### *classmethod* from_gadget_hdf5
+
+`from_gadget_hdf5(filename)`
 
 Load a Gadget-4 HDF5 snapshot.
 
@@ -66,7 +70,9 @@ Number of particles in the system.
   [int](https://docs.python.org/3/library/functions.html#int)
 
 
-#### select(mask)
+#### select
+
+`select(mask)`
 
 Return a new ParticleSystem containing the masked particles.
 
@@ -83,7 +89,9 @@ Return a new ParticleSystem containing the masked particles.
   [ParticleSystem](#class-particlesystem)
 
 
-#### random_subset(n, rng=None)
+#### random_subset
+
+`random_subset(n, rng=None)`
 
 Return a new ParticleSystem with `n` randomly-chosen particles.
 
@@ -107,7 +115,9 @@ returned.
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `n` is negative.
 
 
-#### species_mask(\*labels)
+#### species_mask
+
+`species_mask(*labels)`
 
 Boolean mask selecting the given species labels.
 
@@ -123,11 +133,13 @@ Boolean mask selecting the given species labels.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### radius_mask(r_max, r_min=0.0, centre=None)
+#### radius_mask
+
+`radius_mask(r_max, r_min=0.0, centre=None)`
 
 Boolean mask selecting particles in a radial range.
 
-Designed to compose with [`select()`](#selectmask) (like [`species_mask()`](#species_masklabels)), so
+Designed to compose with [`select()`](#select) (like [`species_mask()`](#species_mask)), so
 integration and classification can be restricted to a spatial region
 while the potential is still built from the *whole* system. For example,
 to integrate only the stars inside `r`:
@@ -147,7 +159,7 @@ Masks combine with the usual boolean operators, e.g.
 |---|---|---|
 | **r_max** | [*float*](https://docs.python.org/3/library/functions.html#float) | Upper radius; particles with `\|r - centre\| < r_max` are selected. |
 | **r_min** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Lower radius for a shell selection (default 0). Particles with `\|r - centre\| >= r_min` are selected. |
-| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | The (3,) reference point. Defaults to the origin (the centre after [`prepare()`](#preparecentreshrinking_sphere-check_figure_rotationtrue)/[`recentre()`](#recentreonshrinking_sphere)). |
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | The (3,) reference point. Defaults to the origin (the centre after [`prepare()`](#prepare)/[`recentre()`](#recentre)). |
 
 * **Returns:**
   **mask** – (N,) boolean array, True where `r_min <= |r - centre| < r_max`.
@@ -177,7 +189,9 @@ The black-hole particles.
   [ParticleSystem](#class-particlesystem)
 
 
-#### radii(centre=None)
+#### radii
+
+`radii(centre=None)`
 
 Distance of each particle from a reference point.
 
@@ -193,7 +207,9 @@ Distance of each particle from a reference point.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### centre_of_mass(species=None)
+#### centre_of_mass
+
+`centre_of_mass(species=None)`
 
 Mass-weighted centre of mass and mean velocity.
 
@@ -210,7 +226,7 @@ Mass-weighted centre of mass and mean velocity.
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray), [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)]
 
 
-#### half_mass_radius()
+#### half_mass_radius
 
 Spherical half-(field-)mass radius about the current origin.
 
@@ -220,7 +236,7 @@ Spherical half-(field-)mass radius about the current origin.
   [float](https://docs.python.org/3/library/functions.html#float)
 
 
-#### estimate_scale_radius()
+#### estimate_scale_radius
 
 Estimate and cache the Hernquist scale radius.
 
@@ -233,7 +249,9 @@ stores the result in `scale_radius`.
   [float](https://docs.python.org/3/library/functions.html#float)
 
 
-#### shrinking_sphere_centre(enclose_frac=0.8, shrink_factor=0.93, stop_frac=0.01, use='field')
+#### shrinking_sphere_centre
+
+`shrinking_sphere_centre(enclose_frac=0.8, shrink_factor=0.93, stop_frac=0.01, use='field')`
 
 Locate the centre by the shrinking-sphere method (C++ core).
 
@@ -264,7 +282,9 @@ velocity of the particles in the final sphere.
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray), [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)]
 
 
-#### recentre(on='shrinking_sphere')
+#### recentre
+
+`recentre(on='shrinking_sphere')`
 
 Shift positions/velocities so the chosen centre is the origin.
 
@@ -274,7 +294,7 @@ Modifies the system in place.
 
 | Name | Type | Description |
 |---|---|---|
-| **on** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles, the default; see [`shrinking_sphere_centre()`](#shrinking_sphere_centreenclose_frac08-shrink_factor093-stop_frac001-usefield)), `"field"` (field COM), `"bh"` (black-hole COM), or a species label such as `"STAR"`. |
+| **on** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles, the default; see [`shrinking_sphere_centre()`](#shrinking_sphere_centre)), `"field"` (field COM), `"bh"` (black-hole COM), or a species label such as `"STAR"`. |
 
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If no particles match the requested centre selection.
@@ -282,7 +302,7 @@ Modifies the system in place.
   None
 
 
-#### align()
+#### align
 
 Rotate so the field principal axes align with x, y, z (in place).
 
@@ -296,7 +316,9 @@ system has already been recentred.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### detect_figure_rotation(axis_ratio_threshold=0.9, rotation_threshold=0.3)
+#### detect_figure_rotation
+
+`detect_figure_rotation(axis_ratio_threshold=0.9, rotation_threshold=0.3)`
 
 Heuristically flag likely figure rotation (a tumbling figure).
 
@@ -333,11 +355,13 @@ having been aligned first. A warning is logged when rotation is detected.
   [dict](https://docs.python.org/3/library/stdtypes.html#dict)
 
 
-#### prepare(centre='shrinking_sphere', check_figure_rotation=True)
+#### prepare
+
+`prepare(centre='shrinking_sphere', check_figure_rotation=True)`
 
 Recentre, align, and estimate the scale radius (in place).
 
-Convenience wrapper that runs [`recentre()`](#recentreonshrinking_sphere), [`align()`](#align) and
+Convenience wrapper that runs [`recentre()`](#recentre), [`align()`](#align) and
 [`estimate_scale_radius()`](#estimate_scale_radius) in sequence, then (optionally) checks for
 figure rotation and warns if it is detected.
 
@@ -345,8 +369,8 @@ figure rotation and warns if it is detected.
 
 | Name | Type | Description |
 |---|---|---|
-| **centre** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentreonshrinking_sphere) (default `"shrinking_sphere"`). |
-| **check_figure_rotation** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | If True (default), run [`detect_figure_rotation()`](#detect_figure_rotationaxis_ratio_threshold09-rotation_threshold03) and log a warning if figure rotation is detected. |
+| **centre** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentre) (default `"shrinking_sphere"`). |
+| **check_figure_rotation** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | If True (default), run [`detect_figure_rotation()`](#detect_figure_rotation) and log a warning if figure rotation is detected. |
 
 * **Return type:**
   None

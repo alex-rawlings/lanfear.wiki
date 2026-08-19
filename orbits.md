@@ -251,3 +251,103 @@ resonance-based classification.
   [OrbitResults](#class-orbitresults) or None
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – On `root` if `particles` is None or no particles match `family`.
+
+
+### *class* ParticleTrajectory
+
+`ParticleTrajectory(particle_id, pos, time, status)`
+
+Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+
+The phase-space trajectory of a single particle.
+
+Keeping the full trajectory of every particle in an [`OrbitResults`](#class-orbitresults)
+batch “just in case” would be wasteful; in practice only a handful of
+orbits are ever inspected in this much detail. This class instead
+re-integrates one particle on demand (via
+`potential.core.integrate_orbit`, the single-orbit counterpart of the
+batch integrator) and keeps only that trajectory, in physical units.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **particle_id** | [*int*](https://docs.python.org/3/library/functions.html#int) *or* *None* | Identifier of the particle this trajectory belongs to. |
+| **pos** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples, 3) positions in physical length units, uniformly sampled in time. |
+| **time** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples,) physical times at which `pos` was sampled. |
+| **status** | [*int*](https://docs.python.org/3/library/functions.html#int) | Integrator status (0 ok, 1 period estimate failed, 2 NaN encountered); `pos`/`time` may be short or empty when non-zero. |
+
+
+
+#### *classmethod* integrate
+
+`integrate(potential, pos_phys, vel_phys, particle_id=None, n_periods=50, n_samples=2000, abs_tol=1e-10, rel_tol=1e-09)`
+
+Integrate one particle and keep its trajectory.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **potential** | [*Potential*](potentials.md#class-potential) | The analytical potential to integrate in. |
+| **pos_phys** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) particle position in physical length units. |
+| **vel_phys** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) particle velocity in physical velocity units. |
+| **particle_id** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Identifier to attach to the trajectory (for labelling plots). |
+| **n_periods** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of orbital periods to integrate. |
+| **n_samples** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of uniformly time-spaced trajectory samples to keep. |
+| **abs_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Absolute tolerance of the adaptive integrator. |
+| **rel_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Relative tolerance of the adaptive integrator. |
+
+* **Returns:**
+  **trajectory** – The integrated trajectory, in physical units.
+* **Return type:**
+  [ParticleTrajectory](#class-particletrajectory)
+
+
+#### *classmethod* from_particles
+
+`from_particles(potential, particles, particle_id, **kwargs)`
+
+Integrate the trajectory of one particle picked out of a system.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **potential** | [*Potential*](potentials.md#class-potential) | The analytical potential to integrate in. |
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | The system to look `particle_id` up in. |
+| **particle_id** | [*int*](https://docs.python.org/3/library/functions.html#int) | Particle identifier (matched against `particles.ids`). |
+| **\*\*kwargs** |  | Passed through to [`integrate()`](#classmethod-integrate). |
+
+* **Returns:**
+  **trajectory** – The integrated trajectory.
+* **Return type:**
+  [ParticleTrajectory](#class-particletrajectory)
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If no particle in `particles` has the given `particle_id`.
+
+
+#### plot
+
+`plot(axes=None, colourmap='BuPu', white_fraction=0.15, linewidth=1.0)`
+
+Plot the trajectory as x-y, x-z and y-z projections.
+
+Each projection is drawn as a single line coloured along its length by
+the trajectory time, using a `LineCollection`
+so a many-thousand-sample trajectory is one draw call per axis rather
+than one per segment.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **axes** | *sequence* *of* *matplotlib.axes.Axes* *,* *optional* | Three axes (x-y, x-z, y-z) to draw into. A new 1x3 figure is created if omitted. Each panel is drawn square, sharing one symmetric, origin-centred scale (sized to the trajectory’s largest coordinate) so the three projections are directly comparable. |
+| **colourmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Name of a sequential matplotlib colourmap to trace time along the trajectory (default `"BuPu"`). |
+| **white_fraction** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Fraction of the colourmap’s low (near-white) end to discard, so the earliest-time segments stay visible against a white background. |
+| **linewidth** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Width of the trajectory line. |
+
+* **Returns:**
+  **axes** – The (x-y, x-z, y-z) axes drawn on.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes

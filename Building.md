@@ -1,4 +1,4 @@
-Lancer relies on an underlying C++ library for the orbit integration. On most systems, this can be built with:
+Lanfear relies on an underlying C++ library for the orbit integration. On most systems, this can be built with:
 
 ```bash
 ./build.sh

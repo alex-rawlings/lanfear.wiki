@@ -2,7 +2,7 @@
 
 Particle data container and Gadget-4 HDF5 reader.
 
-A [`ParticleSystem`](#lanfear.particle_system.ParticleSystem) holds positions, velocities, masses, IDs and a
+A [`ParticleSystem`](#class-particlesystem) holds positions, velocities, masses, IDs and a
 per-particle species label. It knows how to load a Gadget-4 HDF5 snapshot,
 recentre and align the system, and hand off the field (non-BH) particles to the
 SCF potential in Hernquist-Ostriker (HO) units.
@@ -11,7 +11,6 @@ HO units: `G = M_field = scale_radius = 1`. The scale radius is estimated from
 the field half-mass radius as `r_half / (1 + sqrt(2))` (exact for a Hernquist
 profile), and the mass unit is the total field (non-BH) mass.
 
-<a id="lanfear.particle_system.ParticleSystem"></a>
 
 ### *class* ParticleSystem
 
@@ -31,10 +30,9 @@ and `mass`/`ids`/`species` have shape `(N,)`.
 | **mass** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) particle masses. |
 | **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) particle IDs. |
 | **species** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) species labels (e.g. `"STAR"`, `"DM"`, `"BH"`). |
-| **scale_radius** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Cached HO scale radius; populated by [`estimate_scale_radius()`](#lanfear.particle_system.ParticleSystem.estimate_scale_radius). |
+| **scale_radius** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Cached HO scale radius; populated by [`estimate_scale_radius()`](#estimate_scale_radius). |
 
 
-<a id="lanfear.particle_system.ParticleSystem.from_gadget_hdf5"></a>
 
 #### *classmethod* from_gadget_hdf5(filename)
 
@@ -53,11 +51,10 @@ present, otherwise the constant from the header `MassTable`).
 * **Returns:**
   **system** – All particle groups concatenated into a single system.
 * **Return type:**
-  [ParticleSystem](#lanfear.particle_system.ParticleSystem)
+  [ParticleSystem](#class-particlesystem)
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If the file contains no particle group with `Coordinates`.
 
-<a id="lanfear.particle_system.ParticleSystem.n_particles"></a>
 
 #### *property* n_particles *: [int](https://docs.python.org/3/library/functions.html#int)*
 
@@ -68,7 +65,6 @@ Number of particles in the system.
 * **Return type:**
   [int](https://docs.python.org/3/library/functions.html#int)
 
-<a id="lanfear.particle_system.ParticleSystem.select"></a>
 
 #### select(mask)
 
@@ -84,9 +80,8 @@ Return a new ParticleSystem containing the masked particles.
   **system** – A new system holding only the selected particles (carrying over the
   current scale radius).
 * **Return type:**
-  [ParticleSystem](#lanfear.particle_system.ParticleSystem)
+  [ParticleSystem](#class-particlesystem)
 
-<a id="lanfear.particle_system.ParticleSystem.random_subset"></a>
 
 #### random_subset(n, rng=None)
 
@@ -107,11 +102,10 @@ returned.
   **system** – A new system holding the sampled particles (carrying over the
   current scale radius).
 * **Return type:**
-  [ParticleSystem](#lanfear.particle_system.ParticleSystem)
+  [ParticleSystem](#class-particlesystem)
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `n` is negative.
 
-<a id="lanfear.particle_system.ParticleSystem.species_mask"></a>
 
 #### species_mask(\*labels)
 
@@ -128,13 +122,12 @@ Boolean mask selecting the given species labels.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.particle_system.ParticleSystem.radius_mask"></a>
 
 #### radius_mask(r_max, r_min=0.0, centre=None)
 
 Boolean mask selecting particles in a radial range.
 
-Designed to compose with [`select()`](#lanfear.particle_system.ParticleSystem.select) (like [`species_mask()`](#lanfear.particle_system.ParticleSystem.species_mask)), so
+Designed to compose with [`select()`](#selectmask) (like [`species_mask()`](#species_masklabels)), so
 integration and classification can be restricted to a spatial region
 while the potential is still built from the *whole* system. For example,
 to integrate only the stars inside `r`:
@@ -154,38 +147,35 @@ Masks combine with the usual boolean operators, e.g.
 |---|---|---|
 | **r_max** | [*float*](https://docs.python.org/3/library/functions.html#float) | Upper radius; particles with `\|r - centre\| < r_max` are selected. |
 | **r_min** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Lower radius for a shell selection (default 0). Particles with `\|r - centre\| >= r_min` are selected. |
-| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | The (3,) reference point. Defaults to the origin (the centre after [`prepare()`](#lanfear.particle_system.ParticleSystem.prepare)/[`recentre()`](#lanfear.particle_system.ParticleSystem.recentre)). |
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | The (3,) reference point. Defaults to the origin (the centre after [`prepare()`](#preparecentreshrinking_sphere-check_figure_rotationtrue)/[`recentre()`](#recentreonshrinking_sphere)). |
 
 * **Returns:**
   **mask** – (N,) boolean array, True where `r_min <= |r - centre| < r_max`.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.particle_system.ParticleSystem.field"></a>
 
-#### *property* field *: [ParticleSystem](#lanfear.particle_system.ParticleSystem)*
+#### *property* field *: [ParticleSystem](#class-particlesystem)*
 
 everything except black holes.
 
 * **Returns:**
   **system** – A new system containing all non-BH particles.
 * **Return type:**
-  [ParticleSystem](#lanfear.particle_system.ParticleSystem)
+  [ParticleSystem](#class-particlesystem)
 * **Type:**
   The field particles
 
-<a id="lanfear.particle_system.ParticleSystem.black_holes"></a>
 
-#### *property* black_holes *: [ParticleSystem](#lanfear.particle_system.ParticleSystem)*
+#### *property* black_holes *: [ParticleSystem](#class-particlesystem)*
 
 The black-hole particles.
 
 * **Returns:**
   **system** – A new system containing only the BH particles.
 * **Return type:**
-  [ParticleSystem](#lanfear.particle_system.ParticleSystem)
+  [ParticleSystem](#class-particlesystem)
 
-<a id="lanfear.particle_system.ParticleSystem.radii"></a>
 
 #### radii(centre=None)
 
@@ -202,7 +192,6 @@ Distance of each particle from a reference point.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.particle_system.ParticleSystem.centre_of_mass"></a>
 
 #### centre_of_mass(species=None)
 
@@ -220,7 +209,6 @@ Mass-weighted centre of mass and mean velocity.
 * **Return type:**
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray), [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)]
 
-<a id="lanfear.particle_system.ParticleSystem.half_mass_radius"></a>
 
 #### half_mass_radius()
 
@@ -231,7 +219,6 @@ Spherical half-(field-)mass radius about the current origin.
 * **Return type:**
   [float](https://docs.python.org/3/library/functions.html#float)
 
-<a id="lanfear.particle_system.ParticleSystem.estimate_scale_radius"></a>
 
 #### estimate_scale_radius()
 
@@ -245,7 +232,6 @@ stores the result in `scale_radius`.
 * **Return type:**
   [float](https://docs.python.org/3/library/functions.html#float)
 
-<a id="lanfear.particle_system.ParticleSystem.shrinking_sphere_centre"></a>
 
 #### shrinking_sphere_centre(enclose_frac=0.8, shrink_factor=0.93, stop_frac=0.01, use='field')
 
@@ -277,7 +263,6 @@ velocity of the particles in the final sphere.
 * **Return type:**
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray), [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)]
 
-<a id="lanfear.particle_system.ParticleSystem.recentre"></a>
 
 #### recentre(on='shrinking_sphere')
 
@@ -289,14 +274,13 @@ Modifies the system in place.
 
 | Name | Type | Description |
 |---|---|---|
-| **on** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles, the default; see [`shrinking_sphere_centre()`](#lanfear.particle_system.ParticleSystem.shrinking_sphere_centre)), `"field"` (field COM), `"bh"` (black-hole COM), or a species label such as `"STAR"`. |
+| **on** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles, the default; see [`shrinking_sphere_centre()`](#shrinking_sphere_centreenclose_frac08-shrink_factor093-stop_frac001-usefield)), `"field"` (field COM), `"bh"` (black-hole COM), or a species label such as `"STAR"`. |
 
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If no particles match the requested centre selection.
 * **Return type:**
   None
 
-<a id="lanfear.particle_system.ParticleSystem.align"></a>
 
 #### align()
 
@@ -311,7 +295,6 @@ system has already been recentred.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.particle_system.ParticleSystem.detect_figure_rotation"></a>
 
 #### detect_figure_rotation(axis_ratio_threshold=0.9, rotation_threshold=0.3)
 
@@ -349,22 +332,21 @@ having been aligned first. A warning is logged when rotation is detected.
 * **Return type:**
   [dict](https://docs.python.org/3/library/stdtypes.html#dict)
 
-<a id="lanfear.particle_system.ParticleSystem.prepare"></a>
 
 #### prepare(centre='shrinking_sphere', check_figure_rotation=True)
 
 Recentre, align, and estimate the scale radius (in place).
 
-Convenience wrapper that runs [`recentre()`](#lanfear.particle_system.ParticleSystem.recentre), [`align()`](#lanfear.particle_system.ParticleSystem.align) and
-[`estimate_scale_radius()`](#lanfear.particle_system.ParticleSystem.estimate_scale_radius) in sequence, then (optionally) checks for
+Convenience wrapper that runs [`recentre()`](#recentreonshrinking_sphere), [`align()`](#align) and
+[`estimate_scale_radius()`](#estimate_scale_radius) in sequence, then (optionally) checks for
 figure rotation and warns if it is detected.
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **centre** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#lanfear.particle_system.ParticleSystem.recentre) (default `"shrinking_sphere"`). |
-| **check_figure_rotation** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | If True (default), run [`detect_figure_rotation()`](#lanfear.particle_system.ParticleSystem.detect_figure_rotation) and log a warning if figure rotation is detected. |
+| **centre** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentreonshrinking_sphere) (default `"shrinking_sphere"`). |
+| **check_figure_rotation** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | If True (default), run [`detect_figure_rotation()`](#detect_figure_rotationaxis_ratio_threshold09-rotation_threshold03) and log a warning if figure rotation is detected. |
 
 * **Return type:**
   None

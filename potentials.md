@@ -2,7 +2,7 @@
 
 High-level potential construction, unit handling, and validation.
 
-[`Potential`](#lanfear.potential.Potential) wraps the C++ `lanfear._core.SCFPotential`. It takes a
+[`Potential`](#class-potential) wraps the C++ `lanfear._core.SCFPotential`. It takes a
 `ParticleSystem`, splits off the black hole(s), normalises the field
 particles into Hernquist-Ostriker (HO) units, builds the SCF expansion, and
 re-attaches each black hole as a softened point mass at its actual (possibly
@@ -12,7 +12,6 @@ It also provides `validate()`, which compares the analytical SCF potential
 to the direct-summation potential of the simulation particles and reports the
 fractional agreement – the `< X%` check in the workflow.
 
-<a id="lanfear.potential.ValidationResult"></a>
 
 ### *class* ValidationResult
 
@@ -31,7 +30,6 @@ Summary of the SCF-vs-direct comparison (dimensionless relative errors).
 | **worst** | [*float*](https://docs.python.org/3/library/functions.html#float) | Maximum relative error. |
 
 
-<a id="lanfear.potential.ValidationResult.passed"></a>
 
 #### passed(tolerance)
 
@@ -48,7 +46,6 @@ Test whether the fit meets a tolerance.
 * **Return type:**
   [bool](https://docs.python.org/3/library/functions.html#bool)
 
-<a id="lanfear.potential.TruncationSweep"></a>
 
 ### *class* TruncationSweep
 
@@ -73,7 +70,6 @@ the field; continued improvement means the order is still too low.
 | **median_error_vs_l** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | Median relative error at each `l_max`. |
 
 
-<a id="lanfear.potential.TruncationSweep.plot"></a>
 
 #### plot(axes=None)
 
@@ -90,7 +86,6 @@ Plot the median validation error against `n_max` and `l_max`.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes
 
-<a id="lanfear.potential.Potential"></a>
 
 ### *class* Potential
 
@@ -100,7 +95,7 @@ Analytical potential (SCF field + softened point-mass black holes).
 
 Wrap a built C++ SCF potential and record its unit system.
 
-Most callers should use [`from_particles()`](#lanfear.potential.Potential.from_particles) rather than constructing
+Most callers should use [`from_particles()`](#classmethod-from_particlesparticles-n_max-l_max-bh_softening0001-g430091) rather than constructing
 this directly.
 
 **Parameters:**
@@ -115,7 +110,6 @@ this directly.
 | **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system, setting the HO velocity/time units. Defaults to the Gadget value. |
 
 
-<a id="lanfear.potential.Potential.core"></a>
 
 #### *property* core
 
@@ -126,7 +120,6 @@ The underlying picklable C++ potential (for the orbit drivers).
 * **Return type:**
   lanfear._core.SCFPotential
 
-<a id="lanfear.potential.Potential.from_particles"></a>
 
 #### *classmethod* from_particles(particles, n_max, l_max, bh_softening=0.001, G=43009.1)
 
@@ -136,7 +129,7 @@ Build the analytical potential from a prepared ParticleSystem.
 
 | Name | Type | Description |
 |---|---|---|
-| **particles** | [*ParticleSystem*](particle_system.md#lanfear.particle_system.ParticleSystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
 | **n_max** | [*int*](https://docs.python.org/3/library/functions.html#int) | Radial truncation order of the HO expansion. |
 | **l_max** | [*int*](https://docs.python.org/3/library/functions.html#int) | Angular (spherical-harmonic) truncation order of the HO expansion. |
 | **bh_softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Plummer softening for each black hole, in units of the scale radius. |
@@ -145,9 +138,8 @@ Build the analytical potential from a prepared ParticleSystem.
 * **Returns:**
   **potential** – The analytical potential with any black holes re-attached.
 * **Return type:**
-  [Potential](#lanfear.potential.Potential)
+  [Potential](#class-potential)
 
-<a id="lanfear.potential.Potential.add_black_hole"></a>
 
 #### add_black_hole(mass, position, softening=0.001)
 
@@ -164,7 +156,6 @@ Add a softened point mass to the potential.
 * **Return type:**
   None
 
-<a id="lanfear.potential.Potential.to_ho_state"></a>
 
 #### to_ho_state(pos_phys, vel_phys)
 
@@ -183,7 +174,6 @@ Convert physical positions/velocities to HO integration states.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.potential.Potential.period_to_physical"></a>
 
 #### period_to_physical(period_ho)
 
@@ -200,7 +190,6 @@ Convert an HO-unit period/time to physical time units.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.potential.Potential.n_black_holes"></a>
 
 #### *property* n_black_holes *: [int](https://docs.python.org/3/library/functions.html#int)*
 
@@ -211,7 +200,6 @@ Number of black holes attached to the potential.
 * **Return type:**
   [int](https://docs.python.org/3/library/functions.html#int)
 
-<a id="lanfear.potential.Potential.potential"></a>
 
 #### potential(points)
 
@@ -228,7 +216,6 @@ Evaluate the potential at physical Cartesian points.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.potential.Potential.acceleration"></a>
 
 #### acceleration(points)
 
@@ -245,7 +232,6 @@ Evaluate the acceleration at physical Cartesian points.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.potential.Potential.validate"></a>
 
 #### validate(n_shells=24, n_directions=64, r_range=None, softening=None, include_bh=False, seed=0)
 
@@ -269,9 +255,8 @@ reports the fractional agreement.
 * **Returns:**
   **result** – The per-shell and aggregate relative errors.
 * **Return type:**
-  [ValidationResult](#lanfear.potential.ValidationResult)
+  [ValidationResult](#class-validationresult)
 
-<a id="lanfear.potential.Potential.truncation_convergence"></a>
 
 #### *classmethod* truncation_convergence(particles, n_max_values, l_max_values, G=43009.1, \*\*validate_kwargs)
 
@@ -282,24 +267,23 @@ the median SCF-vs-direct error, so convergence in `n_max` and `l_max`
 can be read off directly. `n_max` is swept at the largest `l_max` and
 vice versa. This is more expensive than
 `coefficient_power_spectrum()` (each point is a full build plus
-[`validate()`](#lanfear.potential.Potential.validate)), so use a modest grid (and/or a particle subsample).
+[`validate()`](#validaten_shells24-n_directions64-r_rangenone-softeningnone-include_bhfalse-seed0)), so use a modest grid (and/or a particle subsample).
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **particles** | [*ParticleSystem*](particle_system.md#lanfear.particle_system.ParticleSystem) | The (prepared) system to rebuild the expansion from. |
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | The (prepared) system to rebuild the expansion from. |
 | **n_max_values** | *sequence* *of* [*int*](https://docs.python.org/3/library/functions.html#int) | Radial orders to test. |
 | **l_max_values** | *sequence* *of* [*int*](https://docs.python.org/3/library/functions.html#int) | Angular orders to test. |
 | **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system. |
-| **\*\*validate_kwargs** |  | Passed to [`validate()`](#lanfear.potential.Potential.validate) (e.g. `n_shells`, `n_directions`, `seed`). |
+| **\*\*validate_kwargs** |  | Passed to [`validate()`](#validaten_shells24-n_directions64-r_rangenone-softeningnone-include_bhfalse-seed0) (e.g. `n_shells`, `n_directions`, `seed`). |
 
 * **Returns:**
   **sweep** – The median error along each of the two truncation sweeps.
 * **Return type:**
-  [TruncationSweep](#lanfear.potential.TruncationSweep)
+  [TruncationSweep](#class-truncationsweep)
 
-<a id="module-lanfear.disc_potential"></a>
 
 Disc-adapted basis-function potential for flattened systems.
 
@@ -313,7 +297,6 @@ exactly as for the spheroidal `Potential`.
 Use this for strongly flattened / disc-like systems; use `Potential`
 (Hernquist-Ostriker) for spherical-ish ones.
 
-<a id="lanfear.disc_potential.DiscPotential"></a>
 
 ### *class* DiscPotential
 
@@ -323,7 +306,7 @@ Analytical disc potential (MN basis field + softened black holes).
 
 Wrap a built C++ disc potential and record its unit system.
 
-Most callers should use [`from_particles()`](#lanfear.disc_potential.DiscPotential.from_particles) rather than constructing
+Most callers should use [`from_particles()`](#classmethod-from_particlesparticles-n_radial8-n_vert3-a_scalesnone-b_scalesnone-rcond00001-bh_softening0001-g430091) rather than constructing
 this directly.
 
 **Parameters:**
@@ -339,7 +322,6 @@ this directly.
 | **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 
 
-<a id="lanfear.disc_potential.DiscPotential.core"></a>
 
 #### *property* core
 
@@ -350,7 +332,6 @@ The underlying picklable C++ potential (for the orbit drivers).
 * **Return type:**
   lanfear._core.DiscPotential
 
-<a id="lanfear.disc_potential.DiscPotential.default_basis"></a>
 
 #### *static* default_basis(pos_ho, n_radial=8, n_vert=3)
 
@@ -374,7 +355,6 @@ and a vertical scale becomes one basis member.
 * **Return type:**
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray), [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)]
 
-<a id="lanfear.disc_potential.DiscPotential.from_particles"></a>
 
 #### *classmethod* from_particles(particles, n_radial=8, n_vert=3, a_scales=None, b_scales=None, rcond=0.0001, bh_softening=0.001, G=43009.1)
 
@@ -384,7 +364,7 @@ Build the disc potential from a prepared ParticleSystem.
 
 | Name | Type | Description |
 |---|---|---|
-| **particles** | [*ParticleSystem*](particle_system.md#lanfear.particle_system.ParticleSystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
 | **n_radial** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of radial scales in the default basis. |
 | **n_vert** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of vertical scales in the default basis. |
 | **a_scales** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
@@ -396,9 +376,8 @@ Build the disc potential from a prepared ParticleSystem.
 * **Returns:**
   **potential** – The disc potential with any black holes re-attached.
 * **Return type:**
-  [DiscPotential](#lanfear.disc_potential.DiscPotential)
+  [DiscPotential](#class-discpotential)
 
-<a id="lanfear.disc_potential.DiscPotential.add_black_hole"></a>
 
 #### add_black_hole(mass, position, softening=0.001)
 
@@ -415,7 +394,6 @@ Add a softened point mass to the potential.
 * **Return type:**
   None
 
-<a id="lanfear.disc_potential.DiscPotential.n_black_holes"></a>
 
 #### *property* n_black_holes *: [int](https://docs.python.org/3/library/functions.html#int)*
 
@@ -426,7 +404,6 @@ Number of black holes attached to the potential.
 * **Return type:**
   [int](https://docs.python.org/3/library/functions.html#int)
 
-<a id="lanfear.disc_potential.DiscPotential.to_ho_state"></a>
 
 #### to_ho_state(pos_phys, vel_phys)
 
@@ -444,7 +421,6 @@ Convert physical positions/velocities to HO integration states.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.disc_potential.DiscPotential.potential"></a>
 
 #### potential(points)
 
@@ -461,7 +437,6 @@ Evaluate the potential at physical Cartesian points.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.disc_potential.DiscPotential.acceleration"></a>
 
 #### acceleration(points)
 
@@ -478,7 +453,6 @@ Evaluate the acceleration at physical Cartesian points.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.disc_potential.DiscPotential.validate"></a>
 
 #### validate(n_points=2000, softening=None, include_bh=False, seed=0)
 
@@ -499,4 +473,4 @@ flattened geometry) and reports the fractional agreement.
 * **Returns:**
   **result** – The per-point and aggregate relative errors.
 * **Return type:**
-  [ValidationResult](#lanfear.potential.ValidationResult)
+  [ValidationResult](#class-validationresult)

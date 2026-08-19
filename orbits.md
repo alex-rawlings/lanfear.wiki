@@ -18,7 +18,6 @@ mpirun -n 64 python my_analysis.py
 
 and set `OMP_NUM_THREADS` for per-rank threading (hybrid MPI+OpenMP).
 
-<a id="lanfear.orbits.OrbitResults"></a>
 
 ### *class* OrbitResults
 
@@ -27,7 +26,7 @@ Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
 Per-orbit integration/analysis results (populated on the root rank only).
 
 `fundamentals` and `lines` carry the frequency data classification
-needs; [`analyse_family()`](#lanfear.orbits.analyse_family) / [`analyse_states()`](#lanfear.orbits.analyse_states) always populate them,
+needs; [`analyse_family()`](#analyse_familypotential-particles-familystar-n_periods50-n_samples8192-abs_tol1e-10-rel_tol1e-09-n_lines4-commauto-root0-progresstrue) / [`analyse_states()`](#analyse_statesscf-states-n_periods50-n_samples8192-abs_tol1e-10-rel_tol1e-09-n_lines4-commauto-root0-progresstrue) always populate them,
 and they are `None` only for results constructed directly without a
 frequency analysis. All frequencies are signed angular frequencies in HO
 units (rad / HO time); a
@@ -50,7 +49,6 @@ for physical angular frequency.
 | **initial_radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) instantaneous radius of each orbit at integration start, i.e. the snapshot radius from the galaxy centre, in HO units. |
 
 
-<a id="lanfear.orbits.OrbitResults.column"></a>
 
 #### column(name)
 
@@ -67,7 +65,6 @@ Return the named summary column.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.orbits.OrbitResults.period_physical"></a>
 
 #### *property* period_physical *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
 
@@ -78,7 +75,6 @@ Estimated orbital period of each particle in physical time units.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.orbits.OrbitResults.ok"></a>
 
 #### *property* ok *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
 
@@ -89,7 +85,6 @@ Boolean mask of orbits that integrated successfully.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
-<a id="lanfear.orbits.OrbitResults.frequency_ratios"></a>
 
 #### *property* frequency_ratios *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
 
@@ -104,7 +99,6 @@ Ratios of the fundamental frequencies (a classification building block).
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If no frequency data is present (use `analyse_family`/
       `analyse_states`).
 
-<a id="lanfear.orbits.OrbitResults.to_dict"></a>
 
 #### to_dict()
 
@@ -116,16 +110,15 @@ Flatten the results into a `name -> array` dictionary.
 * **Return type:**
   [dict](https://docs.python.org/3/library/stdtypes.html#dict)
 
-<a id="lanfear.orbits.OrbitResults.save"></a>
 
 #### save(path)
 
 Write these results to a compact `.npz` file.
 
 Orbit integration is expensive, so this saves everything needed to
-rebuild the [`OrbitResults`](#lanfear.orbits.OrbitResults) (per-orbit summary, IDs, column names,
+rebuild the [`OrbitResults`](#class-orbitresults) (per-orbit summary, IDs, column names,
 the integration metadata, and the frequency data when present) into a
-single NumPy archive. Reload it with [`load()`](#lanfear.orbits.OrbitResults.load) to resume analysis
+single NumPy archive. Reload it with [`load()`](#classmethod-loadpath) to resume analysis
 (classification, plotting) without re-integrating.
 
 The archive is *uncompressed*, and the large per-orbit float arrays
@@ -134,7 +127,7 @@ narrowed to float32: this data barely compresses (it is float64
 mantissas), so DEFLATE was paying full CPU cost on both save and load
 for close to no size benefit, while narrowing the dtype shrinks the
 file *and* removes that cost – both faster to write and, more
-importantly, much faster for [`load()`](#lanfear.orbits.OrbitResults.load) to read back.
+importantly, much faster for [`load()`](#classmethod-loadpath) to read back.
 
 **Parameters:**
 
@@ -147,26 +140,24 @@ importantly, much faster for [`load()`](#lanfear.orbits.OrbitResults.load) to re
 * **Return type:**
   [str](https://docs.python.org/3/library/stdtypes.html#str)
 
-<a id="lanfear.orbits.OrbitResults.load"></a>
 
 #### *classmethod* load(path)
 
-Reconstruct an [`OrbitResults`](#lanfear.orbits.OrbitResults) saved by [`save()`](#lanfear.orbits.OrbitResults.save).
+Reconstruct an [`OrbitResults`](#class-orbitresults) saved by [`save()`](#savepath).
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **path** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *or* [*os.PathLike*](https://docs.python.org/3/library/os.html#os.PathLike) | A `.npz` file written by [`save()`](#lanfear.orbits.OrbitResults.save). |
+| **path** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *or* [*os.PathLike*](https://docs.python.org/3/library/os.html#os.PathLike) | A `.npz` file written by [`save()`](#savepath). |
 
 * **Returns:**
   **results** – The reconstructed results, including frequency data if it was saved.
 * **Return type:**
-  [OrbitResults](#lanfear.orbits.OrbitResults)
+  [OrbitResults](#class-orbitresults)
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If the file is not a lanfear `OrbitResults` archive.
 
-<a id="lanfear.orbits.OrbitResults.classify"></a>
 
 #### classify(\*\*kwargs)
 
@@ -176,14 +167,13 @@ Classify these orbits into families.
 
 | Name | Type | Description |
 |---|---|---|
-| **\*\*kwargs** |  | Passed through to [`lanfear.classify.classify_orbits()`](classification.md#lanfear.classify.classify_orbits). |
+| **\*\*kwargs** |  | Passed through to [`lanfear.classify.classify_orbits()`](classification.md#classify_orbitsresults-circ_thresh07-freq_tol001-amp_frac005-planar_thresh002-resonance_max_order5-resonance_tol001-inner_outer_ratio10-irregular_amp_frac01-irregular_tol002-irregular_max_order6-n_workersnone). |
 
 * **Returns:**
   **classification** – The per-orbit family labels and diagnostics.
 * **Return type:**
-  [lanfear.classify.OrbitClassification](classification.md#lanfear.classify.OrbitClassification)
+  [lanfear.classify.OrbitClassification](classification.md#class-orbitclassification)
 
-<a id="lanfear.orbits.analyse_states"></a>
 
 ### analyse_states(scf, states, n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True)
 
@@ -215,14 +205,13 @@ per axis (the frequency data that drives classification).
 * **Return type:**
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None]
 
-<a id="lanfear.orbits.analyse_family"></a>
 
 ### analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True)
 
 Integrate and frequency-analyse every particle of the given family.
 
 Selects the family from `particles`, integrates each orbit in
-`potential`, and returns an [`OrbitResults`](#lanfear.orbits.OrbitResults) carrying the per-orbit
+`potential`, and returns an [`OrbitResults`](#class-orbitresults) carrying the per-orbit
 summary plus `fundamentals` (N, 3) and `lines` (N, 3, n_lines, 2) for
 resonance-based classification.
 
@@ -230,8 +219,8 @@ resonance-based classification.
 
 | Name | Type | Description |
 |---|---|---|
-| **potential** | [*Potential*](potentials.md#lanfear.potential.Potential) *or* [*DiscPotential*](potentials.md#lanfear.disc_potential.DiscPotential) | The analytical potential; need only be valid on `root`. |
-| **particles** | [*ParticleSystem*](particle_system.md#lanfear.particle_system.ParticleSystem) *or* *None* | The particle system; need only be valid on `root`. |
+| **potential** | [*Potential*](potentials.md#class-potential) *or* [*DiscPotential*](potentials.md#class-discpotential) | The analytical potential; need only be valid on `root`. |
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) *or* *None* | The particle system; need only be valid on `root`. |
 | **family** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *or* *sequence* *of* [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Species label(s) to integrate (default `"STAR"`). |
 | **n_periods** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of orbital periods to integrate. |
 | **n_samples** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of uniform samples per orbit. |
@@ -245,6 +234,6 @@ resonance-based classification.
 * **Returns:**
   **results** – Per-orbit results (with frequency data) on `root`; None on other ranks.
 * **Return type:**
-  [OrbitResults](#lanfear.orbits.OrbitResults) or None
+  [OrbitResults](#class-orbitresults) or None
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – On `root` if `particles` is None or no particles match `family`.

@@ -4,13 +4,22 @@ Orbit analysis for galaxy simulations: SCF/disc potentials, MPI-parallel orbit
 integration, frequency analysis, and orbit classification.
 
 See the project [README](https://github.com/alex-rawlings/lanfear) for an
-introduction and usage examples.
+introduction and usage examples. Detailed API can be found in the sidebar.
 
-Everything below is also available directly on the top-level package, e.g.
-`lanfear.ParticleSystem` (conventionally imported as `import lanfear as lf`).
+Conventionally, the package is imported as `import lanfear as lf`.
+It is divided into four main steps:
 
-* [Particle system](particle_system.md)
-* [Potentials](potentials.md)
-* [Orbit integration](orbits.md)
-* [Classification](classification.md)
-* [Logging](logging.md)
+1. Load the system through the `ParticleSystem` interface.
+2. Construct an analytical representation of the potential.
+3. _Independently_ integrate the orbits of the chosen particles in the potential.
+4. Classification of orbits using resonances into an orbital class:
+* $\pi$-box, 
+* boxlet, 
+* y-tube, 
+* x-tube (inner), 
+* x-tube (outer),
+* z-tube,
+* rosette,
+* irregular, 
+* unclassified
+These may be condensed further into an orbital family (box, tube, irregular, or unclassified).

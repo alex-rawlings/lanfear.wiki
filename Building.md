@@ -12,4 +12,4 @@ _debug_shell
 exit
 ```
 
-The package can the be installed via `pip` as described in the README.
+The package can the be installed via `pip` as described in the [README](https://github.com/alex-rawlings/lanfear).

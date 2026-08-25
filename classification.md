@@ -10,7 +10,12 @@ per-orbit quantities:
   principal axis, so the corresponding component of angular momentum keeps its
   sign: `circ_a = |<L_a>| / <|L_a|>` is near 1. A box circulates about none
   (all `circ_a` small). The circulating axis names the tube: z -> short-axis
-  tube, x -> long-axis tube, y -> (unstable) intermediate-axis tube.
+  tube, x -> long-axis tube, y -> (unstable) intermediate-axis tube. Because
+  y-circulation is generically unstable, a candidate y-tube is corroborated
+  against an x:z frequency lock (Frigo/Carpintero & Aguilar’s own definition
+  of a y-tube) and, failing that, the boxlet resonance test below: either a
+  resonant box or an outright unconfirmed orbit can mimic persistent circ_y
+  over a finite window without being a real tube.
 * **Shape tensor.** Its smallest eigenvalue vanishes for a planar orbit in any
   orientation, identifying rosettes (2-D loops, typical of near-spherical
   potentials) and separating them from thick 3-D tubes.
@@ -419,7 +424,7 @@ family that keeps most of its members shows one dominant self-flow.
 
 ### classify_orbits
 
-`classify_orbits(results, circ_thresh=0.7, freq_tol=0.01, amp_frac=0.05, planar_thresh=0.02, resonance_max_order=5, resonance_tol=0.01, inner_outer_ratio=1.0, irregular_amp_frac=0.1, irregular_tol=0.02, irregular_max_order=6, n_workers=None)`
+`classify_orbits(results, circ_thresh=0.9, freq_tol=0.01, amp_frac=0.05, planar_thresh=0.02, resonance_max_order=5, resonance_tol=0.01, inner_outer_ratio=1.0, irregular_amp_frac=0.1, irregular_tol=0.02, irregular_max_order=6)`
 
 Classify the orbits in an `OrbitResults`.
 
@@ -432,13 +437,12 @@ Classify the orbits in an `OrbitResults`.
 | **freq_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | A loop whose (amplitude-active) axis fundamentals are mutually equal to within this fraction is a rosette (1:1:1); a tube is 1:1:pi (two axes share a frequency, the circulation axis differs). |
 | **amp_frac** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | An axis whose leading spectral amplitude exceeds this fraction of the largest is “active” (used to ignore silent axes in the 1:1:1 test). |
 | **planar_thresh** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Without frequency data, a loop with shape-tensor `lambda_min / lambda_max` below this is taken to be a (planar) rosette. |
-| **resonance_max_order** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Maximum L1 order searched for the boxlet commensurability. |
-| **resonance_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Tolerance `\|n.w\| / max\|w\|` for accepting a boxlet resonance. |
+| **resonance_max_order** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Maximum L1 order searched for the boxlet commensurability. Also used to corroborate the intermediate-axis (y) tube branch (see Notes). |
+| **resonance_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Tolerance `\|n.w\| / max\|w\|` for accepting a boxlet resonance (and, equally, the y-tube corroboration above). |
 | **inner_outer_ratio** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Long-axis (x) tubes are split by morphology (Frigo et al. 2021): using the peak-`\|y\|` ratio between an `\|x\|` centre strip and a border strip at the z=0 crossings (`x_tube_ratio`), a tube with a pinched waist (`x_tube_ratio` below this) is *inner*, else *outer*. |
 | **irregular_amp_frac** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Amplitude threshold (as a fraction of an orbit’s strongest line) above which a spectral line is tested for the irregular criterion. Requires frequency data. |
 | **irregular_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Relative tolerance `\|w - n.w_fund\| / max\|w_fund\|` for deciding whether a line is an integer combination of the three fundamentals. |
 | **irregular_max_order** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Maximum L1 order of the integer combinations tested for the irregular criterion. |
-| **n_workers** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Threads used to classify chunks of orbits for the resonance and irregular tests. Defaults to serial (`1`); threading was measured to make this *slower* on real data (memory-bandwidth-bound), so only pass this if you’ve confirmed a benefit on your own workload/hardware. |
 
 * **Returns:**
   **classification** – Per-orbit family labels and the diagnostic quantities used to derive
@@ -452,3 +456,14 @@ When frequency data is present, an orbit whose spectrum needs more than
 three base frequencies is labelled `OrbitClass.IRREGULAR` (Frigo et
 al. 2021), overriding the regular-family assignment: such an orbit is not
 confined to a regular 3-torus and is a likely-chaotic candidate.
+
+An orbit whose dominant circulation is about y is only accepted as
+`OrbitClass.INTERMEDIATE_AXIS_TUBE` if its x and z fundamentals also
+share a 1:1 lock – Carpintero & Aguilar’s own frequency-domain definition
+of a y-tube. Without that lock it is instead labelled
+`OrbitClass.BOXLET` if it satisfies the boxlet commensurability test
+(the generic signature of a resonant box orbit elongated along the
+intermediate axis, e.g. Merritt & Valluri 1999; Poon & Merritt 2001), or
+`OrbitClass.PIBOX` otherwise. Either can mimic persistent L_y
+circulation over a finite integration window without being a genuine (and
+generically unstable) y-tube.

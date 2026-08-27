@@ -144,7 +144,7 @@ Build the analytical potential from a prepared ParticleSystem.
 | **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
 | **n_max** | [*int*](https://docs.python.org/3/library/functions.html#int) | Radial truncation order of the HO expansion. |
 | **l_max** | [*int*](https://docs.python.org/3/library/functions.html#int) | Angular (spherical-harmonic) truncation order of the HO expansion. |
-| **bh_softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Plummer softening for each black hole, in units of the scale radius. |
+| **bh_softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in units of the scale radius. |
 | **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 
 * **Returns:**
@@ -165,7 +165,7 @@ Add a softened point mass to the potential.
 |---|---|---|
 | **mass** | [*float*](https://docs.python.org/3/library/functions.html#float) | Black-hole mass in *physical* units. |
 | **position** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) black-hole position in *physical* units. |
-| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Plummer softening in scale-radius (HO) units. |
+| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length in scale-radius (HO) units. |
 
 * **Return type:**
   None
@@ -280,6 +280,43 @@ reports the fractional agreement.
   **result** – The per-shell and aggregate relative errors.
 * **Return type:**
   [ValidationResult](#class-validationresult)
+
+
+#### plot_potential_plane
+
+`plot_potential_plane(centre, box_size, plane='xy', n_grid=150, softening=0.001, axes=None, cmap='bone', residual_cmap='RdBu_r')`
+
+Filled-contour plot of the potential in a thin planar slice.
+
+Evaluates the potential on a regular grid spanning `box_size` about
+`centre`, in the requested coordinate plane, at zero thickness (a
+true 2-D slice with the third coordinate held fixed at `centre`’s
+component, not a projection or column sum). Produces a 1x2 figure:
+the left panel is the fitted potential (the SCF field expansion plus
+any black holes, i.e. what [`potential()`](#potential) returns); the right
+panel is the residual `fitted - true`, where “true” is the direct-
+summation potential of the field particles plus the same analytic
+black-hole term(s) (see [`validate()`](#validate)).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) physical-unit centre of the slice. |
+| **box_size** | [*tuple*](https://docs.python.org/3/library/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/library/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
+| **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
+| **n_grid** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
+| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
+| **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
+| **cmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
+| **residual_cmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
+
+* **Returns:**
+  **axes** – The `(ax_fit, ax_residual)` axes drawn on.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `plane` is not one of `"xy"`, `"xz"`, `"yz"`.
 
 
 #### *classmethod* truncation_convergence
@@ -402,7 +439,7 @@ Build the disc potential from a prepared ParticleSystem.
 | **a_scales** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
 | **b_scales** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
 | **rcond** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Eigenvalue-truncation level of the (ill-conditioned) Gram solve: smaller keeps more basis modes (better fit, less stable), larger is smoother/more robust. |
-| **bh_softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Plummer softening for each black hole, in scale-radius units. |
+| **bh_softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in scale-radius units. |
 | **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 
 * **Returns:**
@@ -423,7 +460,7 @@ Add a softened point mass to the potential.
 |---|---|---|
 | **mass** | [*float*](https://docs.python.org/3/library/functions.html#float) | Black-hole mass in *physical* units. |
 | **position** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) black-hole position in *physical* units. |
-| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Plummer softening in scale-radius (HO) units. |
+| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length in scale-radius (HO) units. |
 
 * **Return type:**
   None
@@ -516,3 +553,40 @@ flattened geometry) and reports the fractional agreement.
   **result** – The per-point and aggregate relative errors.
 * **Return type:**
   [ValidationResult](#class-validationresult)
+
+
+#### plot_potential_plane
+
+`plot_potential_plane(centre, box_size, plane='xy', n_grid=150, softening=0.001, axes=None, cmap='bone', residual_cmap='RdBu_r')`
+
+Filled-contour plot of the potential in a thin planar slice.
+
+Evaluates the potential on a regular grid spanning `box_size` about
+`centre`, in the requested coordinate plane, at zero thickness (a
+true 2-D slice with the third coordinate held fixed at `centre`’s
+component, not a projection or column sum). Produces a 1x2 figure:
+the left panel is the fitted potential (the disc basis expansion plus
+any black holes, i.e. what [`potential()`](#potential-1) returns); the right
+panel is the residual `fitted - true`, where “true” is the direct-
+summation potential of the field particles plus the same analytic
+black-hole term(s) (see [`validate()`](#validate-1)).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) physical-unit centre of the slice. |
+| **box_size** | [*tuple*](https://docs.python.org/3/library/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/library/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
+| **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
+| **n_grid** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
+| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
+| **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
+| **cmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
+| **residual_cmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
+
+* **Returns:**
+  **axes** – The `(ax_fit, ax_residual)` axes drawn on.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `plane` is not one of `"xy"`, `"xz"`, `"yz"`.

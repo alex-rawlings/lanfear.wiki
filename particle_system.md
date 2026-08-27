@@ -284,7 +284,7 @@ velocity of the particles in the final sphere.
 
 #### recentre
 
-`recentre(on='shrinking_sphere')`
+`recentre(on='bh')`
 
 Shift positions/velocities so the chosen centre is the origin.
 
@@ -294,7 +294,7 @@ Modifies the system in place.
 
 | Name | Type | Description |
 |---|---|---|
-| **on** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles, the default; see [`shrinking_sphere_centre()`](#shrinking_sphere_centre)), `"field"` (field COM), `"bh"` (black-hole COM), or a species label such as `"STAR"`. |
+| **on** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles; see [`shrinking_sphere_centre()`](#shrinking_sphere_centre)), `"field"` (field COM), `"bh"` (black-hole COM, the default), or a species label such as `"STAR"`. Systems with no BH particles must pass an explicit alternative (e.g. `"shrinking_sphere"`) rather than relying on the default. |
 
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If no particles match the requested centre selection.
@@ -304,11 +304,24 @@ Modifies the system in place.
 
 #### align
 
+`align(bound_fraction=0.5, G=43009.1)`
+
 Rotate so the field principal axes align with x, y, z (in place).
 
-Uses the distance-normalised reduced inertia tensor of the field
-particles; the longest axis maps to x and the shortest to z. Assumes the
-system has already been recentred.
+Uses the distance-normalised reduced inertia tensor of the most bound
+`bound_fraction` of field particles, ranked by an approximate
+specific energy from a spherically-averaged potential (see
+`_monopole_specific_energy()`); the longest axis maps to x and the
+shortest to z. Restricting to the most bound particles keeps loosely-
+bound, often asymmetric outskirts and tidal debris from biasing the
+shape. Assumes the system has already been recentred.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **bound_fraction** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Fraction (by particle count) of the most bound field particles used to determine the alignment (default 0.5, the most bound half). |
+| **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system, used only for the boundedness ranking (default: the Gadget unit system used throughout, kpc / 1e10 Msun / km/s). |
 
 * **Returns:**
   **rotation** – The (3, 3) rotation matrix applied to positions and velocities.
@@ -357,7 +370,7 @@ having been aligned first. A warning is logged when rotation is detected.
 
 #### prepare
 
-`prepare(centre='shrinking_sphere', check_figure_rotation=True)`
+`prepare(centre='bh', check_figure_rotation=True)`
 
 Recentre, align, and estimate the scale radius (in place).
 
@@ -369,7 +382,7 @@ figure rotation and warns if it is detected.
 
 | Name | Type | Description |
 |---|---|---|
-| **centre** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentre) (default `"shrinking_sphere"`). |
+| **centre** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentre) (default `"bh"`). |
 | **check_figure_rotation** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | If True (default), run [`detect_figure_rotation()`](#detect_figure_rotation) and log a warning if figure rotation is detected. |
 
 * **Return type:**

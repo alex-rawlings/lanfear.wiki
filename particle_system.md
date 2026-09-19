@@ -14,9 +14,9 @@ profile), and the mass unit is the total field (non-BH) mass.
 
 ### *class* ParticleSystem
 
-`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None)`
+`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None, source_file=None, centring=None)`
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 A collection of simulation particles.
 
@@ -32,7 +32,9 @@ and `mass`/`ids`/`species` have shape `(N,)`.
 | **mass** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) particle masses. |
 | **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) particle IDs. |
 | **species** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) species labels (e.g. `"STAR"`, `"DM"`, `"BH"`). |
-| **scale_radius** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Cached HO scale radius; populated by [`estimate_scale_radius()`](#estimate_scale_radius). |
+| **scale_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Cached HO scale radius; populated by [`estimate_scale_radius()`](#estimate_scale_radius). |
+| **source_file** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Path the system was loaded from; populated by [`from_gadget_hdf5()`](#classmethod-from_gadget_hdf5). |
+| **centring** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | The `on`/`centre` selector last used by [`recentre()`](#recentre); `None` if the system has not been recentred. |
 
 
 
@@ -50,24 +52,24 @@ present, otherwise the constant from the header `MassTable`).
 
 | Name | Type | Description |
 |---|---|---|
-| **filename** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) | Path to the Gadget-4 HDF5 snapshot file. |
+| **filename** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | Path to the Gadget-4 HDF5 snapshot file. |
 
 * **Returns:**
   **system** – All particle groups concatenated into a single system.
 * **Return type:**
   [ParticleSystem](#class-particlesystem)
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If the file contains no particle group with `Coordinates`.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the file contains no particle group with `Coordinates`.
 
 
-#### *property* n_particles *: [int](https://docs.python.org/3/library/functions.html#int)*
+#### *property* n_particles *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 Number of particles in the system.
 
 * **Returns:**
   **n** – Total particle count.
 * **Return type:**
-  [int](https://docs.python.org/3/library/functions.html#int)
+  [int](https://docs.python.org/3/builtins/functions.html#int)
 
 
 #### select
@@ -80,11 +82,11 @@ Return a new ParticleSystem containing the masked particles.
 
 | Name | Type | Description |
 |---|---|---|
-| **mask** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *or* [*slice*](https://docs.python.org/3/library/functions.html#slice) | Boolean mask, integer index array, or slice selecting particles. |
+| **mask** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *or* [*slice*](https://docs.python.org/3/builtins/functions.html#slice) | Boolean mask, integer index array, or slice selecting particles. |
 
 * **Returns:**
   **system** – A new system holding only the selected particles (carrying over the
-  current scale radius).
+  current scale radius, source file, and centring).
 * **Return type:**
   [ParticleSystem](#class-particlesystem)
 
@@ -103,7 +105,7 @@ returned.
 
 | Name | Type | Description |
 |---|---|---|
-| **n** | [*int*](https://docs.python.org/3/library/functions.html#int) | Number of particles to keep. |
+| **n** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Number of particles to keep. |
 | **rng** | [*numpy.random.Generator*](https://numpy.org/doc/stable/reference/random/generator.html#numpy.random.Generator) *,* *optional* | Random generator to draw with. Defaults to a fresh `numpy.random.default_rng()` (unseeded) if not provided. |
 
 * **Returns:**
@@ -112,7 +114,7 @@ returned.
 * **Return type:**
   [ParticleSystem](#class-particlesystem)
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `n` is negative.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `n` is negative.
 
 
 #### species_mask
@@ -125,7 +127,7 @@ Boolean mask selecting the given species labels.
 
 | Name | Type | Description |
 |---|---|---|
-| **\*labels** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) | One or more species labels (e.g. `"STAR"`, `"DM"`, `"BH"`). |
+| **\*labels** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | One or more species labels (e.g. `"STAR"`, `"DM"`, `"BH"`). |
 
 * **Returns:**
   **mask** – (N,) boolean array, True where the particle species is in `labels`.
@@ -157,9 +159,9 @@ Masks combine with the usual boolean operators, e.g.
 
 | Name | Type | Description |
 |---|---|---|
-| **r_max** | [*float*](https://docs.python.org/3/library/functions.html#float) | Upper radius; particles with `\|r - centre\| < r_max` are selected. |
-| **r_min** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Lower radius for a shell selection (default 0). Particles with `\|r - centre\| >= r_min` are selected. |
-| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | The (3,) reference point. Defaults to the origin (the centre after [`prepare()`](#prepare)/[`recentre()`](#recentre)). |
+| **r_max** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Upper radius; particles with `\|r - centre\| < r_max` are selected. |
+| **r_min** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Lower radius for a shell selection (default 0). Particles with `\|r - centre\| >= r_min` are selected. |
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | The (3,) reference point. Defaults to the origin (the centre after [`prepare()`](#prepare)/[`recentre()`](#recentre)). |
 
 * **Returns:**
   **mask** – (N,) boolean array, True where `r_min <= |r - centre| < r_max`.
@@ -199,7 +201,7 @@ Distance of each particle from a reference point.
 
 | Name | Type | Description |
 |---|---|---|
-| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | The (3,) reference point. Defaults to the origin. |
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | The (3,) reference point. Defaults to the origin. |
 
 * **Returns:**
   **r** – (N,) radial distances.
@@ -217,7 +219,7 @@ Mass-weighted centre of mass and mean velocity.
 
 | Name | Type | Description |
 |---|---|---|
-| **species** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | If given, restrict the average to this species label; otherwise use all particles. |
+| **species** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | If given, restrict the average to this species label; otherwise use all particles. |
 
 * **Returns:**
   * **pos_com** (*numpy.ndarray*) – (3,) mass-weighted mean position.
@@ -233,7 +235,7 @@ Spherical half-(field-)mass radius about the current origin.
 * **Returns:**
   **r_half** – Radius enclosing half of the total field (non-BH) mass.
 * **Return type:**
-  [float](https://docs.python.org/3/library/functions.html#float)
+  [float](https://docs.python.org/3/builtins/functions.html#float)
 
 
 #### estimate_scale_radius
@@ -246,7 +248,7 @@ stores the result in `scale_radius`.
 * **Returns:**
   **scale_radius** – The estimated scale radius.
 * **Return type:**
-  [float](https://docs.python.org/3/library/functions.html#float)
+  [float](https://docs.python.org/3/builtins/functions.html#float)
 
 
 #### shrinking_sphere_centre
@@ -268,16 +270,16 @@ velocity of the particles in the final sphere.
 
 | Name | Type | Description |
 |---|---|---|
-| **enclose_frac** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Fraction of particles enclosed by the initial sphere (default 0.80). |
-| **shrink_factor** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Factor the sphere radius is multiplied by each step (default 0.93). |
-| **stop_frac** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Iteration stops once the sphere holds no more than this fraction of the particles (default 0.01); at least one particle is required. |
-| **use** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Which subset defines the centre: `"field"` (non-BH particles, the default), `"all"`, or a species label such as `"STAR"`. |
+| **enclose_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Fraction of particles enclosed by the initial sphere (default 0.80). |
+| **shrink_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Factor the sphere radius is multiplied by each step (default 0.93). |
+| **stop_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Iteration stops once the sphere holds no more than this fraction of the particles (default 0.01); at least one particle is required. |
+| **use** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Which subset defines the centre: `"field"` (non-BH particles, the default), `"all"`, or a species label such as `"STAR"`. |
 
 * **Returns:**
   * **pos_centre** (*numpy.ndarray*) – (3,) refined spatial centre.
   * **vel_centre** (*numpy.ndarray*) – (3,) bulk velocity (COM velocity of the final sphere).
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If no particles match the `use` selection.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If no particles match the `use` selection.
 * **Return type:**
   [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray), [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)]
 
@@ -294,10 +296,10 @@ Modifies the system in place.
 
 | Name | Type | Description |
 |---|---|---|
-| **on** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles; see [`shrinking_sphere_centre()`](#shrinking_sphere_centre)), `"field"` (field COM), `"bh"` (black-hole COM, the default), or a species label such as `"STAR"`. Systems with no BH particles must pass an explicit alternative (e.g. `"shrinking_sphere"`) rather than relying on the default. |
+| **on** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles; see [`shrinking_sphere_centre()`](#shrinking_sphere_centre)), `"field"` (field COM), `"bh"` (black-hole COM, the default), or a species label such as `"STAR"`. Systems with no BH particles must pass an explicit alternative (e.g. `"shrinking_sphere"`) rather than relying on the default. |
 
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If no particles match the requested centre selection.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If no particles match the requested centre selection.
 * **Return type:**
   None
 
@@ -320,8 +322,8 @@ shape. Assumes the system has already been recentred.
 
 | Name | Type | Description |
 |---|---|---|
-| **bound_fraction** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Fraction (by particle count) of the most bound field particles used to determine the alignment (default 0.5, the most bound half). |
-| **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system, used only for the boundedness ranking (default: the Gadget unit system used throughout, kpc / 1e10 Msun / km/s). |
+| **bound_fraction** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Fraction (by particle count) of the most bound field particles used to determine the alignment (default 0.5, the most bound half). |
+| **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system, used only for the boundedness ranking (default: the Gadget unit system used throughout, kpc / 1e10 Msun / km/s). |
 
 * **Returns:**
   **rotation** – The (3, 3) rotation matrix applied to positions and velocities.
@@ -355,8 +357,8 @@ having been aligned first. A warning is logged when rotation is detected.
 
 | Name | Type | Description |
 |---|---|---|
-| **axis_ratio_threshold** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | The field counts as non-axisymmetric when the intermediate-to-long axis ratio `b/a` is below this value. |
-| **rotation_threshold** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Ordered rotation counts as significant when `\|v_rot\| / sigma` (mean rotation speed about the short axis over the 1-D velocity dispersion) exceeds this value. |
+| **axis_ratio_threshold** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | The field counts as non-axisymmetric when the intermediate-to-long axis ratio `b/a` is below this value. |
+| **rotation_threshold** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Ordered rotation counts as significant when `\|v_rot\| / sigma` (mean rotation speed about the short axis over the 1-D velocity dispersion) exceeds this value. |
 
 * **Returns:**
   **result** – Diagnostics with keys `"detected"` (bool), `"b_over_a"` and
@@ -365,7 +367,7 @@ having been aligned first. A warning is logged when rotation is detected.
   principal axis), and `"L_short_fraction"` (float, fraction of the
   angular momentum aligned with the short axis).
 * **Return type:**
-  [dict](https://docs.python.org/3/library/stdtypes.html#dict)
+  [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
 #### prepare
@@ -382,8 +384,8 @@ figure rotation and warns if it is detected.
 
 | Name | Type | Description |
 |---|---|---|
-| **centre** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentre) (default `"bh"`). |
-| **check_figure_rotation** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | If True (default), run [`detect_figure_rotation()`](#detect_figure_rotation) and log a warning if figure rotation is detected. |
+| **centre** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentre) (default `"bh"`). |
+| **check_figure_rotation** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default), run [`detect_figure_rotation()`](#detect_figure_rotation) and log a warning if figure rotation is detected. |
 
 * **Return type:**
   None

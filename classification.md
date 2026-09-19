@@ -57,7 +57,7 @@ dichotomy.
 
 `OrbitClassification(labels, circulation, tube_axis, planarity, resonance, resonance_order, class_names=<factory>, radius=None, radius_orbit_averaged=None, ids=None, fundamentals=None)`
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Result of [`classify_orbits()`](#classify_orbits) (all arrays indexed like the orbits).
 
@@ -71,7 +71,7 @@ Result of [`classify_orbits()`](#classify_orbits) (all arrays indexed like the o
 | **planarity** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) `lambda_min / lambda_max` of the shape tensor. |
 | **resonance** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) primitive resonance vector (all zero if none found). |
 | **resonance_order** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) L1 order `\|n\|_1` of the resonance (0 if none found). |
-| **class_names** | [*dict*](https://docs.python.org/3/library/stdtypes.html#dict) *,* *optional* | Mapping from integer label to name, used by [`names`](#property-names--ndarray) and [`counts()`](#counts). Defaults to the detailed `CLASS_NAMES`; a condensed result (from [`condense_families()`](#condense_families)) carries `CONDENSED_NAMES`. |
+| **class_names** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Mapping from integer label to name, used by [`names`](#property-names--ndarray) and [`counts()`](#counts). Defaults to the detailed `CLASS_NAMES`; a condensed result (from [`condense_families()`](#condense_families)) carries `CONDENSED_NAMES`. |
 | **radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) characteristic radius of each orbit, in *physical* length units. This is the instantaneous snapshot radius (the orbit’s radius at integration start, measured from the galaxy centre) and is the default binning radius for [`plot_class_fractions()`](#plot_class_fractions). Recorded by [`classify_orbits()`](#classify_orbits); `None` when no radius is available. |
 | **radius_orbit_averaged** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) time-averaged radius `r_mean` of each orbit, in *physical* length units. Pass this to [`plot_class_fractions()`](#plot_class_fractions) as `radius=` to bin on the orbit-averaged radius instead of the snapshot radius. Recorded by [`classify_orbits()`](#classify_orbits); `None` when not available. |
 | **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) particle ID of each orbit, recorded by [`classify_orbits()`](#classify_orbits) and used by [`compare()`](#compare) to match particles between two classifications. `None` when not available. |
@@ -97,7 +97,7 @@ Count the orbits in each family.
 * **Returns:**
   **counts** – Mapping from class name to the number of orbits in that family.
 * **Return type:**
-  [dict](https://docs.python.org/3/library/stdtypes.html#dict)
+  [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
 #### mask
@@ -110,7 +110,7 @@ Boolean mask selecting orbits of a given family.
 
 | Name | Type | Description |
 |---|---|---|
-| **cls** | [*OrbitClass*](#class-orbitclass) *or* [*OrbitFamily*](#class-orbitfamily) *or* [*int*](https://docs.python.org/3/library/functions.html#int) | The family to select (e.g. `OrbitClass.SHORT_AXIS_TUBE` on a full result, or `OrbitFamily.TUBE` on a condensed one). |
+| **cls** | [*OrbitClass*](#class-orbitclass) *or* [*OrbitFamily*](#class-orbitfamily) *or* [*int*](https://docs.python.org/3/builtins/functions.html#int) | The family to select (e.g. `OrbitClass.SHORT_AXIS_TUBE` on a full result, or `OrbitFamily.TUBE` on a condensed one). |
 
 * **Returns:**
   **mask** – (N,) True where the orbit belongs to `cls`.
@@ -128,14 +128,14 @@ Particle IDs of the orbits belonging to a given family.
 
 | Name | Type | Description |
 |---|---|---|
-| **cls** | [*OrbitClass*](#class-orbitclass) *or* [*OrbitFamily*](#class-orbitfamily) *or* [*int*](https://docs.python.org/3/library/functions.html#int) | The family to select (e.g. `OrbitClass.SHORT_AXIS_TUBE` on a full result, or `OrbitFamily.TUBE` on a condensed one). |
+| **cls** | [*OrbitClass*](#class-orbitclass) *or* [*OrbitFamily*](#class-orbitfamily) *or* [*int*](https://docs.python.org/3/builtins/functions.html#int) | The family to select (e.g. `OrbitClass.SHORT_AXIS_TUBE` on a full result, or `OrbitFamily.TUBE` on a condensed one). |
 
 * **Returns:**
   **ids** – Particle IDs of the orbits belonging to `cls`.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If this classification carries no particle IDs.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If this classification carries no particle IDs.
 
 
 #### condense_families
@@ -172,7 +172,7 @@ line per class present).
 | Name | Type | Description |
 |---|---|---|
 | **edges** | *array_like* | (n_bins + 1,) monotonically increasing radial bin edges, in *physical* length units (matching `radius`). |
-| **per_bin** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | Normalisation of the frequencies. If `True` (default), each class count in a bin is divided by the number of orbits in that bin, so the curves give the class composition within each bin (summing to 1 across classes). If `False`, counts are divided by the total number of binned orbits, so the curves give each class’s share of the whole population. |
+| **per_bin** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Normalisation of the frequencies. If `True` (default), each class count in a bin is divided by the number of orbits in that bin, so the curves give the class composition within each bin (summing to 1 across classes). If `False`, counts are divided by the total number of binned orbits, so the curves give each class’s share of the whole population. |
 | **radius** | *array_like* *,* *optional* | (N,) per-orbit radius to bin on, in *physical* length units. Defaults to `radius` (the instantaneous snapshot radius). Pass `radius_orbit_averaged` to bin on the orbit-averaged radius instead, or any other per-orbit physical radius of your own. |
 | **ax** | *matplotlib.axes.Axes* *,* *optional* | Axes to draw into. A new figure and axes are created if omitted. |
 | **\*\*kwargs** |  | Passed through to `ax.plot` for every class. Pass `color=...` to override `DEFAULT_PALETTE` for all classes at once. |
@@ -182,8 +182,8 @@ line per class present).
 * **Return type:**
   matplotlib.axes.Axes
 * **Raises:**
-  * [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If no radius is available, or `radius`/`edges` are malformed.
-  * [**ImportError**](https://docs.python.org/3/library/exceptions.html#ImportError) – If matplotlib is not installed.
+  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If no radius is available, or `radius`/`edges` are malformed.
+  * [**ImportError**](https://docs.python.org/3/builtins/exceptions.html#ImportError) – If matplotlib is not installed.
 
 
 #### plot_class_histograms
@@ -226,17 +226,17 @@ from `analyse_family()` / `analyse_states()`).
 | Name | Type | Description |
 |---|---|---|
 | **ax** | *matplotlib.axes.Axes* *,* *optional* | Axes to draw into. A new figure and axes are created if omitted. |
-| **colourmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Name of a matplotlib colormap; each class takes the colour at its integer label, so colours are stable across plots. Defaults to `DEFAULT_PALETTE` when omitted. |
-| **marker_size** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Scatter marker size (points\*\*2). |
-| **alpha** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Marker opacity (helps with dense, overlapping points). |
-| **legend** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | Whether to draw the class legend. |
+| **colourmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Name of a matplotlib colormap; each class takes the colour at its integer label, so colours are stable across plots. Defaults to `DEFAULT_PALETTE` when omitted. |
+| **marker_size** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Scatter marker size (points\*\*2). |
+| **alpha** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Marker opacity (helps with dense, overlapping points). |
+| **legend** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Whether to draw the class legend. |
 
 * **Returns:**
   **ax** – The axes the points were drawn on.
 * **Return type:**
   matplotlib.axes.Axes
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If the classification carries no frequency data.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the classification carries no frequency data.
 
 
 #### compare
@@ -271,7 +271,7 @@ pass them in the order they should be compared.
 * **Return type:**
   [ClassificationComparison](#class-classificationcomparison)
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `other` is an empty iterable, if any classification carries
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `other` is an empty iterable, if any classification carries
       no particle IDs, or if the classifications use different class
       schemes (e.g. comparing a full classification against a
       condensed one).
@@ -281,7 +281,7 @@ pass them in the order they should be compared.
 
 `ClassificationComparison(ids, labels, names, changed, class_names)`
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Per-particle comparison of two or more [`OrbitClassification`](#class-orbitclassification) stages.
 
@@ -298,24 +298,24 @@ for the common two-stage comparison.
 | Name | Type | Description |
 |---|---|---|
 | **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (M,) particle IDs present in every stage, sorted ascending. |
-| **labels** | [*list*](https://docs.python.org/3/library/stdtypes.html#list) *of* [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | One (M,) array of integer class labels per stage. |
-| **names** | [*list*](https://docs.python.org/3/library/stdtypes.html#list) *of* [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | One (M,) array of class-name strings per stage, corresponding to `labels`. |
+| **labels** | [*list*](https://docs.python.org/3/builtins/stdtypes.html#list) *of* [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | One (M,) array of integer class labels per stage. |
+| **names** | [*list*](https://docs.python.org/3/builtins/stdtypes.html#list) *of* [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | One (M,) array of class-name strings per stage, corresponding to `labels`. |
 | **changed** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (M,) boolean, `True` where a particle’s family name differs between any two consecutive stages. |
-| **class_names** | [*list*](https://docs.python.org/3/library/stdtypes.html#list) *of* [*dict*](https://docs.python.org/3/library/stdtypes.html#dict) | One label-to-name mapping per stage (used to build the transition matrices). |
+| **class_names** | [*list*](https://docs.python.org/3/builtins/stdtypes.html#list) *of* [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) | One label-to-name mapping per stage (used to build the transition matrices). |
 
 
 
-#### *property* n_matched *: [int](https://docs.python.org/3/library/functions.html#int)*
+#### *property* n_matched *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 Number of particles present in every stage.
 
 * **Returns:**
   **n_matched** – Count of matched particles.
 * **Return type:**
-  [int](https://docs.python.org/3/library/functions.html#int)
+  [int](https://docs.python.org/3/builtins/functions.html#int)
 
 
-#### *property* n_stages *: [int](https://docs.python.org/3/library/functions.html#int)*
+#### *property* n_stages *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 Number of classification stages being compared.
 
@@ -323,17 +323,17 @@ Number of classification stages being compared.
   **n_stages** – `2` for a plain before/after comparison, more for a comparison
   built from an iterable of classifications.
 * **Return type:**
-  [int](https://docs.python.org/3/library/functions.html#int)
+  [int](https://docs.python.org/3/builtins/functions.html#int)
 
 
-#### *property* fraction_changed *: [float](https://docs.python.org/3/library/functions.html#float)*
+#### *property* fraction_changed *: [float](https://docs.python.org/3/builtins/functions.html#float)*
 
 Fraction of matched particles that changed family at any point.
 
 * **Returns:**
   **fraction_changed** – `changed.sum() / n_matched` (0.0 if no particles matched).
 * **Return type:**
-  [float](https://docs.python.org/3/library/functions.html#float)
+  [float](https://docs.python.org/3/builtins/functions.html#float)
 
 
 #### *property* labels_before *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
@@ -356,12 +356,12 @@ Class names at the first stage (see `names`).
 Class names at the last stage (see `names`).
 
 
-#### *property* class_names_before *: [Dict](https://docs.python.org/3/library/typing.html#typing.Dict)[[int](https://docs.python.org/3/library/functions.html#int), [str](https://docs.python.org/3/library/stdtypes.html#str)]*
+#### *property* class_names_before *: [Dict](https://docs.python.org/3/library/typing.html#typing.Dict)[[int](https://docs.python.org/3/builtins/functions.html#int), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
 Label-to-name mapping at the first stage (see `class_names`).
 
 
-#### *property* class_names_after *: [Dict](https://docs.python.org/3/library/typing.html#typing.Dict)[[int](https://docs.python.org/3/library/functions.html#int), [str](https://docs.python.org/3/library/stdtypes.html#str)]*
+#### *property* class_names_after *: [Dict](https://docs.python.org/3/library/typing.html#typing.Dict)[[int](https://docs.python.org/3/builtins/functions.html#int), [str](https://docs.python.org/3/builtins/stdtypes.html#str)]*
 
 Label-to-name mapping at the last stage (see `class_names`).
 
@@ -376,7 +376,7 @@ Count matrix of family transitions between two consecutive stages.
 
 | Name | Type | Description |
 |---|---|---|
-| **stage** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Index of the earlier stage in the pair to compare (`0` is `self` vs the first `other` passed to [`OrbitClassification.compare()`](#compare)). Defaults to `0`, the only valid value for a plain two-stage (before/after) comparison. |
+| **stage** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Index of the earlier stage in the pair to compare (`0` is `self` vs the first `other` passed to [`OrbitClassification.compare()`](#compare)). Defaults to `0`, the only valid value for a plain two-stage (before/after) comparison. |
 
 * **Returns:**
   * **row_names** (*list of str*) – Class names of stage `stage`, one per matrix row.
@@ -386,7 +386,7 @@ Count matrix of family transitions between two consecutive stages.
     `row_names[i]` at stage `stage` and `col_names[j]` at stage
     `stage + 1`.
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `stage` does not index a valid consecutive stage pair.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `stage` does not index a valid consecutive stage pair.
 
 
 #### plot_sankey
@@ -408,17 +408,17 @@ family that keeps most of its members shows one dominant self-flow.
 | Name | Type | Description |
 |---|---|---|
 | **ax** | *matplotlib.axes.Axes* *,* *optional* | Axes to draw into. A new figure and axes are created if omitted. |
-| **colourmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Name of a matplotlib colormap used to colour the families; each ribbon takes the colour of its source family. Defaults to `DEFAULT_PALETTE` when omitted. |
-| **node_width** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Width of the node bars as a fraction of the horizontal span. |
-| **alpha** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Opacity of the flow ribbons. |
-| **stage_labels** | *sequence* *of* [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | One label per stage, drawn above its node column. Defaults to `["this", "other"]` for a two-stage comparison, or `["stage 0", "stage 1", ...]` for more stages. |
+| **colourmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Name of a matplotlib colormap used to colour the families; each ribbon takes the colour of its source family. Defaults to `DEFAULT_PALETTE` when omitted. |
+| **node_width** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Width of the node bars as a fraction of the horizontal span. |
+| **alpha** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Opacity of the flow ribbons. |
+| **stage_labels** | *sequence* *of* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | One label per stage, drawn above its node column. Defaults to `["this", "other"]` for a two-stage comparison, or `["stage 0", "stage 1", ...]` for more stages. |
 
 * **Returns:**
   **ax** – The axes the diagram was drawn on.
 * **Return type:**
   matplotlib.axes.Axes
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `stage_labels` is given and does not have one entry per
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `stage_labels` is given and does not have one entry per
       stage.
 
 
@@ -433,16 +433,16 @@ Classify the orbits in an `OrbitResults`.
 | Name | Type | Description |
 |---|---|---|
 | **results** | *lanfear.OrbitResults* | Orbits to classify. Frequency fields (`fundamentals`/`lines`) enable the 1:1:1 rosette and boxlet-resonance tests; without them the rosette test falls back to the shape-tensor planarity. |
-| **circ_thresh** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | `circ_a` above this counts as circulation about axis `a` (a tube). |
-| **freq_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | A loop whose (amplitude-active) axis fundamentals are mutually equal to within this fraction is a rosette (1:1:1); a tube is 1:1:pi (two axes share a frequency, the circulation axis differs). |
-| **amp_frac** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | An axis whose leading spectral amplitude exceeds this fraction of the largest is “active” (used to ignore silent axes in the 1:1:1 test). |
-| **planar_thresh** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Without frequency data, a loop with shape-tensor `lambda_min / lambda_max` below this is taken to be a (planar) rosette. |
-| **resonance_max_order** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Maximum L1 order searched for the boxlet commensurability. Also used to corroborate the intermediate-axis (y) tube branch (see Notes). |
-| **resonance_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Tolerance `\|n.w\| / max\|w\|` for accepting a boxlet resonance (and, equally, the y-tube corroboration above). |
-| **inner_outer_ratio** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Long-axis (x) tubes are split by morphology (Frigo et al. 2021): using the peak-`\|y\|` ratio between an `\|x\|` centre strip and a border strip at the z=0 crossings (`x_tube_ratio`), a tube with a pinched waist (`x_tube_ratio` below this) is *inner*, else *outer*. |
-| **irregular_amp_frac** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Amplitude threshold (as a fraction of an orbit’s strongest line) above which a spectral line is tested for the irregular criterion. Requires frequency data. |
-| **irregular_tol** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Relative tolerance `\|w - n.w_fund\| / max\|w_fund\|` for deciding whether a line is an integer combination of the three fundamentals. |
-| **irregular_max_order** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Maximum L1 order of the integer combinations tested for the irregular criterion. |
+| **circ_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `circ_a` above this counts as circulation about axis `a` (a tube). |
+| **freq_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | A loop whose (amplitude-active) axis fundamentals are mutually equal to within this fraction is a rosette (1:1:1); a tube is 1:1:pi (two axes share a frequency, the circulation axis differs). |
+| **amp_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An axis whose leading spectral amplitude exceeds this fraction of the largest is “active” (used to ignore silent axes in the 1:1:1 test). |
+| **planar_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Without frequency data, a loop with shape-tensor `lambda_min / lambda_max` below this is taken to be a (planar) rosette. |
+| **resonance_max_order** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Maximum L1 order searched for the boxlet commensurability. Also used to corroborate the intermediate-axis (y) tube branch (see Notes). |
+| **resonance_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Tolerance `\|n.w\| / max\|w\|` for accepting a boxlet resonance (and, equally, the y-tube corroboration above). |
+| **inner_outer_ratio** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Long-axis (x) tubes are split by morphology (Frigo et al. 2021): using the peak-`\|y\|` ratio between an `\|x\|` centre strip and a border strip at the z=0 crossings (`x_tube_ratio`), a tube with a pinched waist (`x_tube_ratio` below this) is *inner*, else *outer*. |
+| **irregular_amp_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Amplitude threshold (as a fraction of an orbit’s strongest line) above which a spectral line is tested for the irregular criterion. Requires frequency data. |
+| **irregular_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Relative tolerance `\|w - n.w_fund\| / max\|w_fund\|` for deciding whether a line is an integer combination of the three fundamentals. |
+| **irregular_max_order** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Maximum L1 order of the integer combinations tested for the irregular criterion. |
 
 * **Returns:**
   **classification** – Per-orbit family labels and the diagnostic quantities used to derive

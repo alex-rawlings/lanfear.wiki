@@ -17,7 +17,7 @@ fractional agreement – the `< X%` check in the workflow.
 
 `ValidationResult(radii, rel_error, median, p90, worst)`
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Summary of the SCF-vs-direct comparison (dimensionless relative errors).
 
@@ -27,9 +27,9 @@ Summary of the SCF-vs-direct comparison (dimensionless relative errors).
 |---|---|---|
 | **radii** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | HO-unit sample radii at which the comparison was made. |
 | **rel_error** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | `\|Phi_scf - Phi_direct\| / \|Phi_direct\|` per sample point (or per shell). |
-| **median** | [*float*](https://docs.python.org/3/library/functions.html#float) | Median relative error. |
-| **p90** | [*float*](https://docs.python.org/3/library/functions.html#float) | 90th-percentile relative error. |
-| **worst** | [*float*](https://docs.python.org/3/library/functions.html#float) | Maximum relative error. |
+| **median** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Median relative error. |
+| **p90** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | 90th-percentile relative error. |
+| **worst** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Maximum relative error. |
 
 
 
@@ -43,19 +43,19 @@ Test whether the fit meets a tolerance.
 
 | Name | Type | Description |
 |---|---|---|
-| **tolerance** | [*float*](https://docs.python.org/3/library/functions.html#float) | Maximum acceptable median relative error (a fraction, e.g. `0.02`). |
+| **tolerance** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Maximum acceptable median relative error (a fraction, e.g. `0.02`). |
 
 * **Returns:**
   **passed** – True if the median relative error is below `tolerance`.
 * **Return type:**
-  [bool](https://docs.python.org/3/library/functions.html#bool)
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
 
 
 ### *class* TruncationSweep
 
 `TruncationSweep(n_max_values, l_max_at_n, median_error_vs_n, l_max_values, n_max_at_l, median_error_vs_l)`
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Validation error vs SCF truncation order (a convergence sweep).
 
@@ -69,10 +69,10 @@ the field; continued improvement means the order is still too low.
 | Name | Type | Description |
 |---|---|---|
 | **n_max_values** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | Radial orders tested (at `l_max = l_max_at_n`). |
-| **l_max_at_n** | [*int*](https://docs.python.org/3/library/functions.html#int) | The `l_max` used for the `n_max` sweep. |
+| **l_max_at_n** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | The `l_max` used for the `n_max` sweep. |
 | **median_error_vs_n** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | Median relative error at each `n_max`. |
 | **l_max_values** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | Angular orders tested (at `n_max = n_max_at_l`). |
-| **n_max_at_l** | [*int*](https://docs.python.org/3/library/functions.html#int) | The `n_max` used for the `l_max` sweep. |
+| **n_max_at_l** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | The `n_max` used for the `l_max` sweep. |
 | **median_error_vs_l** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | Median relative error at each `l_max`. |
 
 
@@ -97,9 +97,9 @@ Plot the median validation error against `n_max` and `l_max`.
 
 ### *class* Potential
 
-`Potential(scf, scale_radius, field_mass, field_pos_ho, field_mass_ho, G=43009.1)`
+`Potential(scf, scale_radius, field_mass, field_pos_ho, field_mass_ho, G=43009.1, n_max=None, l_max=None)`
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Analytical potential (SCF field + softened point-mass black holes).
 
@@ -113,11 +113,13 @@ this directly.
 | Name | Type | Description |
 |---|---|---|
 | **scf** | *lanfear._core.SCFPotential* | The built C++ SCF expansion (field particles only). |
-| **scale_radius** | [*float*](https://docs.python.org/3/library/functions.html#float) | Physical length used as the HO length unit. |
-| **field_mass** | [*float*](https://docs.python.org/3/library/functions.html#float) | Total physical mass of the field (non-BH) particles; the HO mass unit. |
+| **scale_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Physical length used as the HO length unit. |
+| **field_mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Total physical mass of the field (non-BH) particles; the HO mass unit. |
 | **field_pos_ho** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) field-particle positions in HO units (kept for validation). |
 | **field_mass_ho** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) field-particle masses in HO units (kept for validation). |
-| **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system, setting the HO velocity/time units. Defaults to the Gadget value. |
+| **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system, setting the HO velocity/time units. Defaults to the Gadget value. |
+| **n_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Radial truncation order the expansion was built with (recorded for provenance; see [`from_particles()`](#classmethod-from_particles)). |
+| **l_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Angular truncation order the expansion was built with (recorded for provenance; see [`from_particles()`](#classmethod-from_particles)). |
 
 
 
@@ -142,10 +144,10 @@ Build the analytical potential from a prepared ParticleSystem.
 | Name | Type | Description |
 |---|---|---|
 | **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
-| **n_max** | [*int*](https://docs.python.org/3/library/functions.html#int) | Radial truncation order of the HO expansion. |
-| **l_max** | [*int*](https://docs.python.org/3/library/functions.html#int) | Angular (spherical-harmonic) truncation order of the HO expansion. |
-| **bh_softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in units of the scale radius. |
-| **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
+| **n_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Radial truncation order of the HO expansion. |
+| **l_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Angular (spherical-harmonic) truncation order of the HO expansion. |
+| **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in units of the scale radius. |
+| **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 
 * **Returns:**
   **potential** – The analytical potential with any black holes re-attached.
@@ -163,9 +165,9 @@ Add a softened point mass to the potential.
 
 | Name | Type | Description |
 |---|---|---|
-| **mass** | [*float*](https://docs.python.org/3/library/functions.html#float) | Black-hole mass in *physical* units. |
-| **position** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) black-hole position in *physical* units. |
-| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length in scale-radius (HO) units. |
+| **mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Black-hole mass in *physical* units. |
+| **position** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) black-hole position in *physical* units. |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length in scale-radius (HO) units. |
 
 * **Return type:**
   None
@@ -201,7 +203,7 @@ Convert an HO-unit period/time to physical time units.
 
 | Name | Type | Description |
 |---|---|---|
-| **period_ho** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | Time(s) in HO units. |
+| **period_ho** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | Time(s) in HO units. |
 
 * **Returns:**
   **period_phys** – The same time(s) in physical units.
@@ -209,14 +211,14 @@ Convert an HO-unit period/time to physical time units.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-#### *property* n_black_holes *: [int](https://docs.python.org/3/library/functions.html#int)*
+#### *property* n_black_holes *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 Number of black holes attached to the potential.
 
 * **Returns:**
   **n** – The number of softened point masses.
 * **Return type:**
-  [int](https://docs.python.org/3/library/functions.html#int)
+  [int](https://docs.python.org/3/builtins/functions.html#int)
 
 
 #### potential
@@ -269,12 +271,12 @@ reports the fractional agreement.
 
 | Name | Type | Description |
 |---|---|---|
-| **n_shells** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of log-spaced radial shells to sample. |
-| **n_directions** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of isotropic directions sampled per shell. |
-| **r_range** | [*tuple*](https://docs.python.org/3/library/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | `(r_min, r_max)` in *physical* units. Defaults to the 5th-95th percentile of the field-particle radii. |
-| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Softening for the direct sum, in HO units. Defaults to a mean interparticle-spacing estimate, which tames discreteness noise. |
-| **include_bh** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | If True the SCF side includes the black-hole term. Left off by default so the check targets the *field* expansion, which is what the SCF is responsible for representing. |
-| **seed** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Seed for the random direction sampling. |
+| **n_shells** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of log-spaced radial shells to sample. |
+| **n_directions** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of isotropic directions sampled per shell. |
+| **r_range** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `(r_min, r_max)` in *physical* units. Defaults to the 5th-95th percentile of the field-particle radii. |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Softening for the direct sum, in HO units. Defaults to a mean interparticle-spacing estimate, which tames discreteness noise. |
+| **include_bh** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True the SCF side includes the black-hole term. Left off by default so the check targets the *field* expansion, which is what the SCF is responsible for representing. |
+| **seed** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Seed for the random direction sampling. |
 
 * **Returns:**
   **result** – The per-shell and aggregate relative errors.
@@ -302,21 +304,21 @@ black-hole term(s) (see [`validate()`](#validate)).
 
 | Name | Type | Description |
 |---|---|---|
-| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) physical-unit centre of the slice. |
-| **box_size** | [*tuple*](https://docs.python.org/3/library/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/library/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) physical-unit centre of the slice. |
+| **box_size** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
 | **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
-| **n_grid** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
-| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
+| **n_grid** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
 | **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
-| **cmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
-| **residual_cmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
+| **cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
+| **residual_cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
 
 * **Returns:**
   **axes** – The `(ax_fit, ax_residual)` axes drawn on.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `plane` is not one of `"xy"`, `"xz"`, `"yz"`.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `plane` is not one of `"xy"`, `"xz"`, `"yz"`.
 
 
 #### *classmethod* truncation_convergence
@@ -337,9 +339,9 @@ vice versa. This is more expensive than
 | Name | Type | Description |
 |---|---|---|
 | **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | The (prepared) system to rebuild the expansion from. |
-| **n_max_values** | *sequence* *of* [*int*](https://docs.python.org/3/library/functions.html#int) | Radial orders to test. |
-| **l_max_values** | *sequence* *of* [*int*](https://docs.python.org/3/library/functions.html#int) | Angular orders to test. |
-| **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system. |
+| **n_max_values** | *sequence* *of* [*int*](https://docs.python.org/3/builtins/functions.html#int) | Radial orders to test. |
+| **l_max_values** | *sequence* *of* [*int*](https://docs.python.org/3/builtins/functions.html#int) | Angular orders to test. |
+| **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system. |
 | **\*\*validate_kwargs** |  | Passed to [`validate()`](#validate) (e.g. `n_shells`, `n_directions`, `seed`). |
 
 * **Returns:**
@@ -365,7 +367,7 @@ Use this for strongly flattened / disc-like systems; use `Potential`
 
 `DiscPotential(core, scale_radius, field_mass, field_pos_ho, field_mass_ho, gram, G=43009.1)`
 
-Bases: [`object`](https://docs.python.org/3/library/functions.html#object)
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Analytical disc potential (MN basis field + softened black holes).
 
@@ -379,12 +381,12 @@ this directly.
 | Name | Type | Description |
 |---|---|---|
 | **core** | *lanfear._core.DiscPotential* | The built C++ disc-basis potential (coefficients already set). |
-| **scale_radius** | [*float*](https://docs.python.org/3/library/functions.html#float) | Physical length used as the HO length unit. |
-| **field_mass** | [*float*](https://docs.python.org/3/library/functions.html#float) | Total physical mass of the field particles; the HO mass unit. |
+| **scale_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Physical length used as the HO length unit. |
+| **field_mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Total physical mass of the field particles; the HO mass unit. |
 | **field_pos_ho** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) field-particle positions in HO units (kept for validation). |
 | **field_mass_ho** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) field-particle masses in HO units (kept for validation). |
 | **gram** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (M, M) basis Gram matrix used to solve for the coefficients. |
-| **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
+| **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 
 
 
@@ -413,8 +415,8 @@ and a vertical scale becomes one basis member.
 | Name | Type | Description |
 |---|---|---|
 | **pos_ho** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) field positions in HO units. |
-| **n_radial** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of radial (`a`) scales. |
-| **n_vert** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of vertical (`b`) scales. |
+| **n_radial** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of radial (`a`) scales. |
+| **n_vert** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of vertical (`b`) scales. |
 
 * **Returns:**
   * **a** (*numpy.ndarray*) – (n_radial \* n_vert,) radial scale of each basis member.
@@ -434,13 +436,13 @@ Build the disc potential from a prepared ParticleSystem.
 | Name | Type | Description |
 |---|---|---|
 | **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
-| **n_radial** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of radial scales in the default basis. |
-| **n_vert** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of vertical scales in the default basis. |
-| **a_scales** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
-| **b_scales** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
-| **rcond** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Eigenvalue-truncation level of the (ill-conditioned) Gram solve: smaller keeps more basis modes (better fit, less stable), larger is smoother/more robust. |
-| **bh_softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in scale-radius units. |
-| **G** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
+| **n_radial** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of radial scales in the default basis. |
+| **n_vert** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of vertical scales in the default basis. |
+| **a_scales** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
+| **b_scales** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
+| **rcond** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Eigenvalue-truncation level of the (ill-conditioned) Gram solve: smaller keeps more basis modes (better fit, less stable), larger is smoother/more robust. |
+| **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in scale-radius units. |
+| **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 
 * **Returns:**
   **potential** – The disc potential with any black holes re-attached.
@@ -458,22 +460,22 @@ Add a softened point mass to the potential.
 
 | Name | Type | Description |
 |---|---|---|
-| **mass** | [*float*](https://docs.python.org/3/library/functions.html#float) | Black-hole mass in *physical* units. |
-| **position** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) black-hole position in *physical* units. |
-| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length in scale-radius (HO) units. |
+| **mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Black-hole mass in *physical* units. |
+| **position** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) black-hole position in *physical* units. |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length in scale-radius (HO) units. |
 
 * **Return type:**
   None
 
 
-#### *property* n_black_holes *: [int](https://docs.python.org/3/library/functions.html#int)*
+#### *property* n_black_holes *: [int](https://docs.python.org/3/builtins/functions.html#int)*
 
 Number of black holes attached to the potential.
 
 * **Returns:**
   **n** – The number of softened point masses.
 * **Return type:**
-  [int](https://docs.python.org/3/library/functions.html#int)
+  [int](https://docs.python.org/3/builtins/functions.html#int)
 
 
 #### to_ho_state
@@ -544,10 +546,10 @@ flattened geometry) and reports the fractional agreement.
 
 | Name | Type | Description |
 |---|---|---|
-| **n_points** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of probe points sampled from the field particles. |
-| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Softening for the direct sum, in HO units. Defaults to a mean interparticle-spacing estimate. |
-| **include_bh** | [*bool*](https://docs.python.org/3/library/functions.html#bool) *,* *optional* | If True the basis side includes the black-hole term. Left off by default so the check targets the field expansion. |
-| **seed** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Seed for the random probe-point selection. |
+| **n_points** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of probe points sampled from the field particles. |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Softening for the direct sum, in HO units. Defaults to a mean interparticle-spacing estimate. |
+| **include_bh** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True the basis side includes the black-hole term. Left off by default so the check targets the field expansion. |
+| **seed** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Seed for the random probe-point selection. |
 
 * **Returns:**
   **result** – The per-point and aggregate relative errors.
@@ -575,18 +577,18 @@ black-hole term(s) (see [`validate()`](#validate-1)).
 
 | Name | Type | Description |
 |---|---|---|
-| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/library/functions.html#float) | (3,) physical-unit centre of the slice. |
-| **box_size** | [*tuple*](https://docs.python.org/3/library/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/library/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) physical-unit centre of the slice. |
+| **box_size** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
 | **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
-| **n_grid** | [*int*](https://docs.python.org/3/library/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
-| **softening** | [*float*](https://docs.python.org/3/library/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
+| **n_grid** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
 | **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
-| **cmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
-| **residual_cmap** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
+| **cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
+| **residual_cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
 
 * **Returns:**
   **axes** – The `(ax_fit, ax_residual)` axes drawn on.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/library/exceptions.html#ValueError) – If `plane` is not one of `"xy"`, `"xz"`, `"yz"`.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `plane` is not one of `"xy"`, `"xz"`, `"yz"`.

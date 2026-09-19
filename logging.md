@@ -28,7 +28,7 @@ Return the package logger or a named child of it.
 
 | Name | Type | Description |
 |---|---|---|
-| **name** | [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | A dotted module name (typically `__name__`). If None or equal to the package name, the root package logger is returned. |
+| **name** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | A dotted module name (typically `__name__`). If None or equal to the package name, the root package logger is returned. |
 
 * **Returns:**
   **logger** – The requested logger; a child of the `"lanfear"` logger.
@@ -49,7 +49,7 @@ will not add a duplicate handler.
 
 | Name | Type | Description |
 |---|---|---|
-| **level** | [*int*](https://docs.python.org/3/library/functions.html#int) *or* [*str*](https://docs.python.org/3/library/stdtypes.html#str) *,* *optional* | Initial verbosity level (default `logging.WARNING`). |
+| **level** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Initial verbosity level (default `logging.WARNING`). |
 
 * **Returns:**
   **logger** – The configured package logger.
@@ -67,9 +67,9 @@ Set the verbosity of the lanfear package logger.
 
 | Name | Type | Description |
 |---|---|---|
-| **level** | [*int*](https://docs.python.org/3/library/functions.html#int) *or* [*str*](https://docs.python.org/3/library/stdtypes.html#str) | A logging level: an integer (e.g. `logging.INFO`) or a level name such as `"DEBUG"`, `"INFO"`, `"WARNING"`, `"ERROR"` or `"CRITICAL"`. |
+| **level** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | A logging level: an integer (e.g. `logging.INFO`) or a level name such as `"DEBUG"`, `"INFO"`, `"WARNING"`, `"ERROR"` or `"CRITICAL"`. |
 
 * **Returns:**
   **level** – The numeric level that was set.
 * **Return type:**
-  [int](https://docs.python.org/3/library/functions.html#int)
+  [int](https://docs.python.org/3/builtins/functions.html#int)

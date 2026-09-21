@@ -1,8 +1,12 @@
+<p align="center">
+<img src="../logo/lanfear.png" width="300">
+</p>
+
+
 Orbit analysis for galaxy simulations: SCF/disc potentials, MPI-parallel orbit
 integration, frequency analysis, and orbit classification.
 
-See the project [README](https://github.com/alex-rawlings/lanfear) for an
-introduction and usage examples. Detailed API can be found in the sidebar.
+See the project [README](https://github.com/alex-rawlings/lanfear) for build instructions. Detailed API can be found in the sidebar.
 
 Conventionally, the package is imported as `import lanfear as lf`.
 It is divided into four main steps:
@@ -22,3 +26,5 @@ It is divided into four main steps:
 * unclassified  
 
 These may be condensed further into an orbital family (box, tube, irregular, or unclassified).
+
+For full usage workflow, see the usage page in the sidebar.

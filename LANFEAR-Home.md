@@ -1,5 +1,5 @@
 <p align="center">
-<img src="https://github.com/alex-rawlings/lanfear/logo/lanfear.png" width="300">
+<img src="https://github.com/alex-rawlings/lanfear/tree/main/logo/lanfear.png" width="300">
 </p>
 
 
@@ -27,4 +27,4 @@ It is divided into four main steps:
 
 These may be condensed further into an orbital family (box, tube, irregular, or unclassified).
 
-For full usage workflow, see the usage page in the sidebar.
+For full usage workflow, see the [usage](https://github.com/alex-rawlings/lanfear/wiki/usage) page in the sidebar.

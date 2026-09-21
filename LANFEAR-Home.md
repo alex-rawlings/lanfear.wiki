@@ -1,8 +1,3 @@
-<p align="center">
-<img src="https://github.com/alex-rawlings/lanfear/tree/main/logo/lanfear.png" width="300">
-</p>
-
-
 Orbit analysis for galaxy simulations: SCF/disc potentials, MPI-parallel orbit
 integration, frequency analysis, and orbit classification.
 

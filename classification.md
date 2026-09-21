@@ -16,12 +16,16 @@ per-orbit quantities:
   of a y-tube) and, failing that, the boxlet resonance test below: either a
   resonant box or an outright unconfirmed orbit can mimic persistent circ_y
   over a finite window without being a real tube.
-* **Shape tensor.** Its smallest eigenvalue vanishes for a planar orbit in any
-  orientation, identifying rosettes (2-D loops, typical of near-spherical
-  potentials) and separating them from thick 3-D tubes.
+* **Shape tensor.** Its smallest-to-largest eigenvalue ratio (`planarity`)
+  vanishes for a planar orbit in any orientation; it is reported as a
+  diagnostic, while rosettes are identified from the 1:1:1 frequency test.
 * **Fundamental frequencies.** A low-order commensurability
   `n_x w_x + n_y w_y + n_z w_z ~ 0` among the axis fundamentals marks a
   resonant box (boxlet). Requires frequency data (`analyse_family()`).
+* **Frequency diffusion.** An orbit whose leading frequencies drift by more
+  than `diffusion_threshold` (Laskar) between the two halves of the
+  integration is labelled irregular (chaotic). If it was re-integrated for
+  longer, its drift must also fail to fall with the longer window.
 * **Number of base frequencies.** An orbit whose spectrum needs more than three
   independent base frequencies is *irregular* (Frigo et al. 2021) – it is not
   confined to a regular 3-torus and is a likely-chaotic candidate. This label
@@ -53,9 +57,125 @@ detailed [`OrbitClass`](#class-orbitclass) subclasses into the fundamental box/t
 dichotomy.
 
 
+### *class* ClassFractions
+
+`ClassFractions(edges, centres, labels, class_names, counts, fractions, lower, upper, per_bin, quantity_label)`
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+Class fractions in bins of a per-orbit quantity (from [`OrbitClassification.fractions_by()`](#fractions_by)).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **edges** | [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) |  |
+| **centres** | [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) |  |
+| **labels** | [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) |  |
+| **class_names** | [*Dict*](https://docs.python.org/3/library/typing.html#typing.Dict) *[*[*int*](https://docs.python.org/3/builtins/functions.html#int) *,* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *]* |  |
+| **counts** | [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) |  |
+| **fractions** | [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) |  |
+| **lower** | [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *\|* *None* |  |
+| **upper** | [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *\|* *None* |  |
+| **per_bin** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) |  |
+| **quantity_label** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) |  |
+
+
+
+#### edges
+
+(n_bins + 1,) bin edges.
+
+* **Type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### centres
+
+(n_bins,) bin centres.
+
+* **Type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### labels
+
+(n_classes,) integer labels of the classes present.
+
+* **Type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### class_names
+
+Mapping from integer label to name.
+
+* **Type:**
+  [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
+#### counts
+
+(n_classes, n_bins) number of orbits per class and bin.
+
+* **Type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### fractions
+
+(n_classes, n_bins) class fractions (NaN in empty bins if per-bin).
+
+* **Type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+### lower, upper
+
+(n_classes, n_bins) bootstrap confidence bounds, `None` if no
+bootstrap was requested.
+
+* **Type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) or None
+
+
+#### per_bin
+
+Whether fractions are normalised within each bin or to the total.
+
+* **Type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+
+#### quantity_label
+
+Axis label describing the binned quantity.
+
+* **Type:**
+  [str](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+
+#### plot
+
+`plot(ax=None, **kwargs)`
+
+Draw one curve per class, with the bootstrap band if available.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **ax** | *matplotlib.axes.Axes* *,* *optional* | Axes to draw into. A new figure and axes are created if omitted. |
+| **\*\*kwargs** |  | Passed through to `ax.plot` for every class. |
+
+* **Returns:**
+  **ax** – The axes the curves were drawn on.
+* **Return type:**
+  matplotlib.axes.Axes
+
+
 ### *class* OrbitClassification
 
-`OrbitClassification(labels, circulation, tube_axis, planarity, resonance, resonance_order, class_names=<factory>, radius=None, radius_orbit_averaged=None, ids=None, fundamentals=None)`
+`OrbitClassification(labels, circulation, tube_axis, planarity, resonance, resonance_order, class_names=<factory>, radius=None, radius_orbit_averaged=None, ids=None, fundamentals=None, quantities=None)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -71,11 +191,12 @@ Result of [`classify_orbits()`](#classify_orbits) (all arrays indexed like the o
 | **planarity** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) `lambda_min / lambda_max` of the shape tensor. |
 | **resonance** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) primitive resonance vector (all zero if none found). |
 | **resonance_order** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) L1 order `\|n\|_1` of the resonance (0 if none found). |
-| **class_names** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Mapping from integer label to name, used by [`names`](#property-names--ndarray) and [`counts()`](#counts). Defaults to the detailed `CLASS_NAMES`; a condensed result (from [`condense_families()`](#condense_families)) carries `CONDENSED_NAMES`. |
+| **class_names** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Mapping from integer label to name, used by [`names`](#property-names--ndarray) and [`counts()`](#counts-1). Defaults to the detailed `CLASS_NAMES`; a condensed result (from [`condense_families()`](#condense_families)) carries `CONDENSED_NAMES`. |
 | **radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) characteristic radius of each orbit, in *physical* length units. This is the instantaneous snapshot radius (the orbit’s radius at integration start, measured from the galaxy centre) and is the default binning radius for [`plot_class_fractions()`](#plot_class_fractions). Recorded by [`classify_orbits()`](#classify_orbits); `None` when no radius is available. |
-| **radius_orbit_averaged** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) time-averaged radius `r_mean` of each orbit, in *physical* length units. Pass this to [`plot_class_fractions()`](#plot_class_fractions) as `radius=` to bin on the orbit-averaged radius instead of the snapshot radius. Recorded by [`classify_orbits()`](#classify_orbits); `None` when not available. |
+| **radius_orbit_averaged** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) time-averaged radius `r_mean` of each orbit, in *physical* length units. Pass `quantity="radius_orbit_averaged"` to [`plot_class_fractions()`](#plot_class_fractions) to bin on the orbit-averaged radius instead of the snapshot radius. Recorded by [`classify_orbits()`](#classify_orbits); `None` when not available. |
 | **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) particle ID of each orbit, recorded by [`classify_orbits()`](#classify_orbits) and used by [`compare()`](#compare) to match particles between two classifications. `None` when not available. |
 | **fundamentals** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N, 3) signed fundamental frequency per axis, recorded by [`classify_orbits()`](#classify_orbits) when frequency data is available and used by [`plot_frequency_map()`](#plot_frequency_map). `None` when not available. |
+| **quantities** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Extra per-orbit quantities to bin on in [`fractions_by()`](#fractions_by), mapping a name to an (N,) array in *physical* units. [`classify_orbits()`](#classify_orbits) records `"energy"` (initial specific energy) and `"angular_momentum"` (`sqrt(sum_a <\|L_a\|>**2)`, the norm of the time-averaged absolute components – a lower bound on the mean `\|L\|` that, unlike `\|<L>\|`, does not vanish for boxes). `radius` and `radius_orbit_averaged` are always available by those names. |
 
 
 
@@ -151,30 +272,60 @@ resonance) are carried through unchanged.
 
 * **Returns:**
   **condensed** – A new classification whose `labels` are [`OrbitFamily`](#class-orbitfamily)
-  values and whose [`names`](#property-names--ndarray)/[`counts()`](#counts) report `"box"`,
+  values and whose [`names`](#property-names--ndarray)/[`counts()`](#counts-1) report `"box"`,
   `"tube"` or `"unclassified"`.
 * **Return type:**
   [OrbitClassification](#class-orbitclassification)
 
 
-#### plot_class_fractions
+#### fractions_by
 
-`plot_class_fractions(edges, per_bin=True, radius=None, ax=None, **kwargs)`
+`fractions_by(edges, quantity='radius', per_bin=True, n_bootstrap=0, confidence=0.68, seed=None)`
 
-Plot the relative frequency of each orbit class in radial bins.
-
-Orbits are binned by their characteristic radius, and the fraction of
-orbits belonging to each class is drawn as a curve against radius (one
-line per class present).
+Fraction of orbits in each class within bins of a per-orbit quantity.
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **edges** | *array_like* | (n_bins + 1,) monotonically increasing radial bin edges, in *physical* length units (matching `radius`). |
+| **edges** | *array_like* | (n_bins + 1,) monotonically increasing bin edges, in the units of `quantity`. Orbits outside the edges are ignored. |
+| **quantity** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *or* *array_like* *,* *optional* | What to bin on: `"radius"` (snapshot radius, default), `"radius_orbit_averaged"`, `"energy"`, `"angular_momentum"` (see `quantities`), or an (N,) array of your own. |
+| **per_bin** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If `True` (default), fractions are the class composition within each bin; if `False`, each class count is divided by the total number of binned orbits. |
+| **n_bootstrap** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of bootstrap replicates used to estimate the uncertainty. `0` (default) skips it. Each replicate resamples the orbits with replacement; this is done exactly and cheaply by drawing the cell counts from a multinomial, so it is fast even for millions of orbits. It captures sampling noise from the finite number of orbits only, not systematic effects (e.g. integration length), and the interval collapses to zero width where a class is absent. |
+| **confidence** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Central confidence level of the interval (default 0.68, ~1 sigma). |
+| **seed** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or* [*numpy.random.Generator*](https://numpy.org/doc/stable/reference/random/generator.html#numpy.random.Generator) *,* *optional* | Seed for the bootstrap. |
+
+* **Returns:**
+  **fractions** – Fractions, counts and (if requested) bootstrap bounds.
+* **Return type:**
+  [ClassFractions](#class-classfractions)
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `edges` or `quantity` are malformed, or `confidence` is not
+      in (0, 1).
+
+
+#### plot_class_fractions
+
+`plot_class_fractions(edges, per_bin=True, ax=None, quantity='radius', n_bootstrap=0, confidence=0.68, seed=None, **kwargs)`
+
+Plot the relative frequency of each orbit class in bins.
+
+Orbits are binned by a per-orbit quantity (the characteristic radius by
+default), and the fraction of orbits belonging to each class is drawn as
+a curve against it (one line per class present). See
+[`fractions_by()`](#fractions_by) for the numbers behind the plot.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **edges** | *array_like* | (n_bins + 1,) monotonically increasing bin edges, in the units of the binned quantity (*physical* units for the built-in ones). |
 | **per_bin** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Normalisation of the frequencies. If `True` (default), each class count in a bin is divided by the number of orbits in that bin, so the curves give the class composition within each bin (summing to 1 across classes). If `False`, counts are divided by the total number of binned orbits, so the curves give each class’s share of the whole population. |
-| **radius** | *array_like* *,* *optional* | (N,) per-orbit radius to bin on, in *physical* length units. Defaults to `radius` (the instantaneous snapshot radius). Pass `radius_orbit_averaged` to bin on the orbit-averaged radius instead, or any other per-orbit physical radius of your own. |
 | **ax** | *matplotlib.axes.Axes* *,* *optional* | Axes to draw into. A new figure and axes are created if omitted. |
+| **quantity** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *or* *array_like* *,* *optional* | What to bin on; see [`fractions_by()`](#fractions_by). Default `"radius"`. |
+| **n_bootstrap** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | If > 0, shade the bootstrap confidence band of each curve. |
+| **confidence** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Confidence level of the band (default 0.68). |
+| **seed** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or* [*numpy.random.Generator*](https://numpy.org/doc/stable/reference/random/generator.html#numpy.random.Generator) *,* *optional* | Seed for the bootstrap. |
 | **\*\*kwargs** |  | Passed through to `ax.plot` for every class. Pass `color=...` to override `DEFAULT_PALETTE` for all classes at once. |
 
 * **Returns:**
@@ -182,7 +333,8 @@ line per class present).
 * **Return type:**
   matplotlib.axes.Axes
 * **Raises:**
-  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If no radius is available, or `radius`/`edges` are malformed.
+  * [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the quantity is unavailable, or `quantity`/`edges` are
+        malformed.
   * [**ImportError**](https://docs.python.org/3/builtins/exceptions.html#ImportError) – If matplotlib is not installed.
 
 
@@ -194,7 +346,7 @@ Bar chart of the number of orbits in each class.
 
 Draws one bar per populated class, with the class name as a categorical
 x-axis label and the bar height the number of orbits (from
-[`counts()`](#counts)).
+[`counts()`](#counts-1)).
 
 **Parameters:**
 
@@ -424,7 +576,7 @@ family that keeps most of its members shows one dominant self-flow.
 
 ### classify_orbits
 
-`classify_orbits(results, circ_thresh=0.9, freq_tol=0.01, amp_frac=0.05, planar_thresh=0.02, resonance_max_order=5, resonance_tol=0.01, inner_outer_ratio=1.0, irregular_amp_frac=0.1, irregular_tol=0.02, irregular_max_order=6)`
+`classify_orbits(results, circ_thresh=0.9, freq_tol=0.01, amp_frac=0.05, resonance_max_order=5, resonance_tol=0.01, inner_outer_ratio=1.0, irregular_amp_frac=0.1, irregular_tol=0.02, irregular_max_order=6, diffusion_threshold=0.1, diffusion_drop=0.5)`
 
 Classify the orbits in an `OrbitResults`.
 
@@ -432,17 +584,18 @@ Classify the orbits in an `OrbitResults`.
 
 | Name | Type | Description |
 |---|---|---|
-| **results** | *lanfear.OrbitResults* | Orbits to classify. Frequency fields (`fundamentals`/`lines`) enable the 1:1:1 rosette and boxlet-resonance tests; without them the rosette test falls back to the shape-tensor planarity. |
+| **results** | *lanfear.OrbitResults* | Orbits to classify. Must carry frequency data (`fundamentals`, and ideally `lines`), as produced by `analyse_family()`; it drives the 1:1:1 rosette and boxlet-resonance tests. |
 | **circ_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `circ_a` above this counts as circulation about axis `a` (a tube). |
 | **freq_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | A loop whose (amplitude-active) axis fundamentals are mutually equal to within this fraction is a rosette (1:1:1); a tube is 1:1:pi (two axes share a frequency, the circulation axis differs). |
 | **amp_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An axis whose leading spectral amplitude exceeds this fraction of the largest is “active” (used to ignore silent axes in the 1:1:1 test). |
-| **planar_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Without frequency data, a loop with shape-tensor `lambda_min / lambda_max` below this is taken to be a (planar) rosette. |
 | **resonance_max_order** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Maximum L1 order searched for the boxlet commensurability. Also used to corroborate the intermediate-axis (y) tube branch (see Notes). |
 | **resonance_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Tolerance `\|n.w\| / max\|w\|` for accepting a boxlet resonance (and, equally, the y-tube corroboration above). |
 | **inner_outer_ratio** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Long-axis (x) tubes are split by morphology (Frigo et al. 2021): using the peak-`\|y\|` ratio between an `\|x\|` centre strip and a border strip at the z=0 crossings (`x_tube_ratio`), a tube with a pinched waist (`x_tube_ratio` below this) is *inner*, else *outer*. |
 | **irregular_amp_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Amplitude threshold (as a fraction of an orbit’s strongest line) above which a spectral line is tested for the irregular criterion. Requires frequency data. |
 | **irregular_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Relative tolerance `\|w - n.w_fund\| / max\|w_fund\|` for deciding whether a line is an integer combination of the three fundamentals. |
 | **irregular_max_order** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Maximum L1 order of the integer combinations tested for the irregular criterion. |
+| **diffusion_threshold** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *None* *,* *optional* | An orbit whose Laskar frequency-diffusion rate (`OrbitResults.diffusion_rate()`) exceeds this value is labelled irregular (chaotic), in addition to the spectral criterion above. The default `0.1` is conservative: regular orbits sit orders of magnitude below it, but the separation depends on the integration length, so inspect `np.log10(results.diffusion_rate())` (or run `scripts/choose_diffusion_threshold.py`) and lower it (~1e-2) to catch weakly chaotic orbits. `None` disables the cut. |
+| **diffusion_drop** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For orbits that were re-integrated for longer (see `max_extensions` in [`lanfear.orbits.analyse_family()`](orbits.md#analyse_family)), the cut is applied to the *trend*: a regular orbit’s drift falls as the window grows, so an extended orbit is irregular only if its rate is above the threshold *and* at least `diffusion_drop` times its rate before the last extension. An extended orbit whose drift is still above the threshold but falling keeps its regular label. Orbits never extended (including all orbits of a run without extension) use the plain threshold cut. |
 
 * **Returns:**
   **classification** – Per-orbit family labels and the diagnostic quantities used to derive
@@ -452,7 +605,7 @@ Classify the orbits in an `OrbitResults`.
 
 ### Notes
 
-When frequency data is present, an orbit whose spectrum needs more than
+An orbit whose spectrum needs more than
 three base frequencies is labelled `OrbitClass.IRREGULAR` (Frigo et
 al. 2021), overriding the regular-family assignment: such an orbit is not
 confined to a regular 3-torus and is a likely-chaotic candidate.

@@ -21,16 +21,15 @@ and set `OMP_NUM_THREADS` for per-rank threading (hybrid MPI+OpenMP).
 
 ### *class* OrbitResults
 
-`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals=None, lines=None, source_file=None, n_max=None, l_max=None, particle_type=None, centring=None)`
+`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals, lines, diffusion, n_periods_used=None, diffusion_previous=None, source_file=None, n_max=None, l_max=None, particle_type=None, centring=None)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Per-orbit integration/analysis results (populated on the root rank only).
 
-`fundamentals` and `lines` carry the frequency data classification
-needs; [`analyse_family()`](#analyse_family) / [`analyse_states()`](#analyse_states) always populate them,
-and they are `None` only for results constructed directly without a
-frequency analysis. All frequencies are signed angular frequencies in HO
+`fundamentals`, `lines` and `diffusion` carry the frequency data
+classification needs; [`analyse_family()`](#analyse_family) / [`analyse_states()`](#analyse_states) always
+populate them, and they are required. All frequencies are signed angular frequencies in HO
 units (rad / HO time); a
 negative sign encodes the sense of circulation. Multiply by `1 / time_unit`
 for physical angular frequency.
@@ -45,8 +44,11 @@ for physical angular frequency.
 | **time_unit** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | HO-time -> physical-time conversion factor. |
 | **n_periods** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Number of orbital periods integrated. |
 | **n_samples** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Number of samples per orbit. |
-| **fundamentals** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N, 3) signed fundamental frequency per axis (HO units); analysis only. |
-| **lines** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N, 3, n_lines, 2) leading (freq, amp) spectral lines; analysis only. |
+| **fundamentals** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) signed fundamental frequency per axis (HO units). |
+| **lines** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3, n_lines, 2) leading (freq, amp) spectral lines. |
+| **diffusion** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) Laskar frequency-diffusion rate per axis, `\|w2 - w1\| / \|w1\|` with `w1`/`w2` the leading frequencies of the first/second half of the integration (NaN where it could not be measured). See [`diffusion_rate`](#diffusion_rate). |
+| **n_periods_used** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) periods each orbit was actually integrated for. Equals `n_periods` except for orbits extended because their frequency drift was high (see [`analyse_family()`](#analyse_family)). Only set when extension was enabled. |
+| **diffusion_previous** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`diffusion_rate()`](#diffusion_rate) of each extended orbit at the integration length *before* its last extension (NaN for orbits never extended). Comparing it with the current rate tells drift that is falling with the window (a regular orbit) from drift that is not (chaos); see [`lanfear.classify.classify_orbits()`](classification.md#classify_orbits). |
 | **length_unit** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | HO-length -> physical-length conversion factor (the scale radius). A radius in HO units becomes physical when multiplied by this. |
 | **initial_radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) instantaneous radius of each orbit at integration start, i.e. the snapshot radius from the galaxy centre, in HO units. |
 | **source_file** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Path of the particle-data file the orbits were drawn from. |
@@ -104,9 +106,31 @@ Ratios of the fundamental frequencies (a classification building block).
   vanishes (e.g. an axis with no oscillation).
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
-* **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If no frequency data is present (use `analyse_family`/
-      `analyse_states`).
+
+
+#### diffusion_rate
+
+`diffusion_rate(amp_frac=0.05)`
+
+Per-orbit Laskar frequency-diffusion rate (a chaos indicator).
+
+The rate of an axis is `|w2 - w1| / |w1|`, comparing the leading
+frequency in the first and second halves of the integration. It is
+~0 (numerical noise) for regular orbits and grows for chaotic ones. The
+per-orbit value is the maximum over the axes that actually oscillate:
+an axis whose leading-line amplitude is below `amp_frac` of the
+strongest axis is ignored, as its frequency is noise-dominated.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **amp_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Relative amplitude below which an axis is treated as inactive. |
+
+* **Returns:**
+  **rate** – (N,) diffusion rate; NaN where no active axis has a valid value.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
 #### to_dict
@@ -114,8 +138,10 @@ Ratios of the fundamental frequencies (a classification building block).
 Flatten the results into a `name -> array` dictionary.
 
 * **Returns:**
-  **data** – One entry per summary column plus `"id"` and, when frequency data
-  is present, `"freq_x"`/`"freq_y"`/`"freq_z"`.
+  **data** – One entry per summary column plus `"id"`,
+  `"freq_x"`/`"freq_y"`/`"freq_z"` and
+  `"diffusion_x"`/`"diffusion_y"`/`"diffusion_z"`, and (when
+  present) `"n_periods_used"` and `"diffusion_previous"`.
 * **Return type:**
   [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -128,7 +154,7 @@ Write these results to a compact `.npz` file.
 
 Orbit integration is expensive, so this saves everything needed to
 rebuild the [`OrbitResults`](#class-orbitresults) (per-orbit summary, IDs, column names,
-the integration metadata, and the frequency data when present) into a
+the integration metadata, and the frequency data) into a
 single NumPy archive. Reload it with [`load()`](#classmethod-load) to resume analysis
 (classification, plotting) without re-integrating.
 
@@ -138,7 +164,7 @@ file (`source_file`), the SCF truncation orders
 (`particle_type`), and the centring method (`centring`).
 
 The archive is *uncompressed*, and the large per-orbit float arrays
-(`summary`, `fundamentals`, `lines`, `initial_radius`) are
+(`summary`, `fundamentals`, `lines`, `diffusion`, `initial_radius`) are
 narrowed to float32: this data barely compresses (it is float64
 mantissas), so DEFLATE was paying full CPU cost on both save and load
 for close to no size benefit, while narrowing the dtype shrinks the
@@ -170,11 +196,12 @@ Reconstruct an [`OrbitResults`](#class-orbitresults) saved by [`save()`](#save).
 | **path** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *or* [*os.PathLike*](https://docs.python.org/3/library/os.html#os.PathLike) | A `.npz` file written by [`save()`](#save). |
 
 * **Returns:**
-  **results** – The reconstructed results, including frequency data if it was saved.
+  **results** – The reconstructed results.
 * **Return type:**
   [OrbitResults](#class-orbitresults)
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the file is not a lanfear `OrbitResults` archive.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the file is not a lanfear `OrbitResults` archive, or lacks the
+      frequency data (`fundamentals`, `lines`, `diffusion`).
 
 
 #### classify
@@ -222,22 +249,37 @@ per axis (the frequency data that drives classification).
 * **Returns:**
   * **summary** (*numpy.ndarray or None*) – (N, len(SUMMARY_COLUMNS)) dynamics summary on `root`.
   * **fundamentals** (*numpy.ndarray or None*) – (N, 3) fundamental frequencies on `root`.
-  * **lines** (*numpy.ndarray or None*) – (N, 3, n_lines, 2) leading spectral lines on `root`. All three are
-    None on non-root ranks.
+  * **lines** (*numpy.ndarray or None*) – (N, 3, n_lines, 2) leading spectral lines on `root`.
+  * **diffusion** (*numpy.ndarray or None*) – (N, 3) Laskar frequency-diffusion rate per axis on `root` (see
+    `OrbitResults.diffusion`). All four are None on non-root ranks.
 * **Return type:**
-  [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None]
+  [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None]
 
 
 ### analyse_family
 
-`analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True)`
+`analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True, max_extensions=0, extension_factor=2.0, diffusion_threshold=0.1, diffusion_drop=0.5)`
 
 Integrate and frequency-analyse every particle of the given family.
 
 Selects the family from `particles`, integrates each orbit in
 `potential`, and returns an [`OrbitResults`](#class-orbitresults) carrying the per-orbit
 summary plus `fundamentals` (N, 3) and `lines` (N, 3, n_lines, 2) for
-resonance-based classification.
+resonance-based classification, and the Laskar frequency `diffusion`
+(N, 3) (first- vs second-half frequency drift) as a chaos indicator.
+
+Optionally the integration is extended for orbits that drift in frequency, to
+tell chaos from a short window. Orbits whose diffusion rate exceeds
+`diffusion_threshold` are re-integrated `extension_factor` times longer.
+A quasi-periodic (regular) orbit’s measured drift is a resolution effect and
+falls steeply (roughly as the square of the length) as the window grows,
+whereas a chaotic orbit’s does not. An orbit whose rate has not fallen below
+`diffusion_drop` times its previous value is therefore chaotic and is not
+extended again; one that is still above the threshold but falling is
+extended further, up to `max_extensions` times. Orbits below the threshold
+are never re-integrated. The classification step
+([`lanfear.classify.classify_orbits()`](classification.md#classify_orbits)) applies the same rule to label the
+chaotic orbits irregular.
 
 **Parameters:**
 
@@ -254,13 +296,21 @@ resonance-based classification.
 | **comm** | *None* *,* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *, or* *mpi4py.MPI.Comm* *,* *optional* | Communicator selector (see `_resolve_comm()`). |
 | **root** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Rank holding the inputs and receiving the result. |
 | **progress** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default), the C++ core prints `"<X>% of particles integrated"` every 10% of orbits (root rank only under MPI). |
+| **max_extensions** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Maximum number of times to extend high-drift orbits. The default `0` disables extension. Round `k` integrates the still-undecided orbits for `n_periods * extension_factor**k` periods. |
+| **extension_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Factor (> 1) by which the integration length grows each round. The number of samples grows in proportion, keeping the sampling interval. |
+| **diffusion_threshold** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Orbits with a diffusion rate ([`OrbitResults.diffusion_rate()`](#diffusion_rate)) above this are extended. Use the value you will classify with; see `scripts/choose_diffusion_threshold.py`. |
+| **diffusion_drop** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An extended orbit whose rate is at least this fraction of its previous rate is judged chaotic and not extended further. For a regular orbit the rate falls by roughly `extension_factor**-2` on extension, so this should sit well above that (0.5 for the default factor of 2). |
 
 * **Returns:**
   **results** – Per-orbit results (with frequency data) on `root`; None on other ranks.
+  When `max_extensions > 0` it also carries `n_periods_used` and
+  `diffusion_previous`.
 * **Return type:**
   [OrbitResults](#class-orbitresults) or None
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – On `root` if `particles` is None or no particles match `family`.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – On `root` if `particles` is None or no particles match `family`, or
+      on any rank if `max_extensions` > 0 and `extension_factor` <= 1 or
+      `diffusion_drop` <= 0.
 
 
 ### *class* ParticleTrajectory

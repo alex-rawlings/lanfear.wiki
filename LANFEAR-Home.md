@@ -1,5 +1,5 @@
 <p align="center">
-<img src="../logo/lanfear.png" width="300">
+<img src="https://github.com/alex-rawlings/lanfear/logo/lanfear.png" width="300">
 </p>
 
 

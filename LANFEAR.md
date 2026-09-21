@@ -1,5 +1,3 @@
-# lanfear
-
 Orbit analysis for galaxy simulations: SCF/disc potentials, MPI-parallel orbit
 integration, frequency analysis, and orbit classification.
 

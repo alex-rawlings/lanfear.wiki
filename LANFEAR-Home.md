@@ -1,4 +1,6 @@
-![Logo](https://github.com/alex-rawlings/lanfear/blob/main/logo/lanfear.png)
+<p align="center">
+  <img src="https://github.com/alex-rawlings/lanfear/blob/main/logo/lanfear.png" alt="Logo" width="400">
+</p>
 
 Orbit analysis for galaxy simulations: SCF/disc potentials, MPI-parallel orbit
 integration, frequency analysis, and orbit classification.

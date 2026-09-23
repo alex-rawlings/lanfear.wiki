@@ -99,7 +99,7 @@ Plot the median validation error against `n_max` and `l_max`.
 
 `Potential(scf, scale_radius, field_mass, field_pos_ho, field_mass_ho, G=43009.1, n_max=None, l_max=None)`
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `_PotentialBase`
 
 Analytical potential (SCF field + softened point-mass black holes).
 
@@ -123,16 +123,6 @@ this directly.
 
 
 
-#### *property* core
-
-The underlying picklable C++ potential (for the orbit drivers).
-
-* **Returns:**
-  **core** – The wrapped C++ potential object.
-* **Return type:**
-  lanfear._core.SCFPotential
-
-
 #### *classmethod* from_particles
 
 `from_particles(particles, n_max, l_max, bh_softening=0.001, G=43009.1)`
@@ -153,108 +143,6 @@ Build the analytical potential from a prepared ParticleSystem.
   **potential** – The analytical potential with any black holes re-attached.
 * **Return type:**
   [Potential](#class-potential)
-
-
-#### add_black_hole
-
-`add_black_hole(mass, position, softening=0.001)`
-
-Add a softened point mass to the potential.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Black-hole mass in *physical* units. |
-| **position** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) black-hole position in *physical* units. |
-| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length in scale-radius (HO) units. |
-
-* **Return type:**
-  None
-
-
-#### to_ho_state
-
-`to_ho_state(pos_phys, vel_phys)`
-
-Convert physical positions/velocities to HO integration states.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **pos_phys** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) positions in physical length units. |
-| **vel_phys** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) velocities in physical velocity units (km/s for the default Gadget system). |
-
-* **Returns:**
-  **states** – (N, 6) `(x, y, z, vx, vy, vz)` states in HO units, ready for
-  `integrate_batch`/`analyse_batch`.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
-
-
-#### period_to_physical
-
-`period_to_physical(period_ho)`
-
-Convert an HO-unit period/time to physical time units.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **period_ho** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | Time(s) in HO units. |
-
-* **Returns:**
-  **period_phys** – The same time(s) in physical units.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
-
-
-#### *property* n_black_holes *: [int](https://docs.python.org/3/builtins/functions.html#int)*
-
-Number of black holes attached to the potential.
-
-* **Returns:**
-  **n** – The number of softened point masses.
-* **Return type:**
-  [int](https://docs.python.org/3/builtins/functions.html#int)
-
-
-#### potential
-
-`potential(points)`
-
-Evaluate the potential at physical Cartesian points.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **points** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) points in physical length units. |
-
-* **Returns:**
-  **phi** – (N,) potential values in HO units.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
-
-
-#### acceleration
-
-`acceleration(points)`
-
-Evaluate the acceleration at physical Cartesian points.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **points** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) points in physical length units. |
-
-* **Returns:**
-  **acc** – (N, 3) accelerations in HO units.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
 #### validate
@@ -282,43 +170,6 @@ reports the fractional agreement.
   **result** – The per-shell and aggregate relative errors.
 * **Return type:**
   [ValidationResult](#class-validationresult)
-
-
-#### plot_potential_plane
-
-`plot_potential_plane(centre, box_size, plane='xy', n_grid=150, softening=0.001, axes=None, cmap='bone', residual_cmap='RdBu_r')`
-
-Filled-contour plot of the potential in a thin planar slice.
-
-Evaluates the potential on a regular grid spanning `box_size` about
-`centre`, in the requested coordinate plane, at zero thickness (a
-true 2-D slice with the third coordinate held fixed at `centre`’s
-component, not a projection or column sum). Produces a 1x2 figure:
-the left panel is the fitted potential (the SCF field expansion plus
-any black holes, i.e. what [`potential()`](#potential) returns); the right
-panel is the residual `fitted - true`, where “true” is the direct-
-summation potential of the field particles plus the same analytic
-black-hole term(s) (see [`validate()`](#validate)).
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) physical-unit centre of the slice. |
-| **box_size** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
-| **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
-| **n_grid** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
-| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
-| **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
-| **cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
-| **residual_cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
-
-* **Returns:**
-  **axes** – The `(ax_fit, ax_residual)` axes drawn on.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes
-* **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `plane` is not one of `"xy"`, `"xz"`, `"yz"`.
 
 
 #### *classmethod* truncation_convergence
@@ -367,7 +218,7 @@ Use this for strongly flattened / disc-like systems; use `Potential`
 
 `DiscPotential(core, scale_radius, field_mass, field_pos_ho, field_mass_ho, gram, G=43009.1)`
 
-Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+Bases: `_PotentialBase`
 
 Analytical disc potential (MN basis field + softened black holes).
 
@@ -388,16 +239,6 @@ this directly.
 | **gram** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (M, M) basis Gram matrix used to solve for the coefficients. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 
-
-
-#### *property* core
-
-The underlying picklable C++ potential (for the orbit drivers).
-
-* **Returns:**
-  **core** – The wrapped C++ potential object.
-* **Return type:**
-  lanfear._core.DiscPotential
 
 
 #### *static* default_basis
@@ -450,89 +291,6 @@ Build the disc potential from a prepared ParticleSystem.
   [DiscPotential](#class-discpotential)
 
 
-#### add_black_hole
-
-`add_black_hole(mass, position, softening=0.001)`
-
-Add a softened point mass to the potential.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Black-hole mass in *physical* units. |
-| **position** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) black-hole position in *physical* units. |
-| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length in scale-radius (HO) units. |
-
-* **Return type:**
-  None
-
-
-#### *property* n_black_holes *: [int](https://docs.python.org/3/builtins/functions.html#int)*
-
-Number of black holes attached to the potential.
-
-* **Returns:**
-  **n** – The number of softened point masses.
-* **Return type:**
-  [int](https://docs.python.org/3/builtins/functions.html#int)
-
-
-#### to_ho_state
-
-`to_ho_state(pos_phys, vel_phys)`
-
-Convert physical positions/velocities to HO integration states.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **pos_phys** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) positions in physical length units. |
-| **vel_phys** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) velocities in physical velocity units. |
-
-* **Returns:**
-  **states** – (N, 6) `(x, y, z, vx, vy, vz)` states in HO units.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
-
-
-#### potential
-
-`potential(points)`
-
-Evaluate the potential at physical Cartesian points.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **points** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) points in physical length units. |
-
-* **Returns:**
-  **phi** – (N,) potential values in HO units.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
-
-
-#### acceleration
-
-`acceleration(points)`
-
-Evaluate the acceleration at physical Cartesian points.
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **points** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) points in physical length units. |
-
-* **Returns:**
-  **acc** – (N, 3) accelerations in HO units.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
-
-
 #### validate
 
 `validate(n_points=2000, softening=None, include_bh=False, seed=0)`
@@ -555,40 +313,3 @@ flattened geometry) and reports the fractional agreement.
   **result** – The per-point and aggregate relative errors.
 * **Return type:**
   [ValidationResult](#class-validationresult)
-
-
-#### plot_potential_plane
-
-`plot_potential_plane(centre, box_size, plane='xy', n_grid=150, softening=0.001, axes=None, cmap='bone', residual_cmap='RdBu_r')`
-
-Filled-contour plot of the potential in a thin planar slice.
-
-Evaluates the potential on a regular grid spanning `box_size` about
-`centre`, in the requested coordinate plane, at zero thickness (a
-true 2-D slice with the third coordinate held fixed at `centre`’s
-component, not a projection or column sum). Produces a 1x2 figure:
-the left panel is the fitted potential (the disc basis expansion plus
-any black holes, i.e. what [`potential()`](#potential-1) returns); the right
-panel is the residual `fitted - true`, where “true” is the direct-
-summation potential of the field particles plus the same analytic
-black-hole term(s) (see [`validate()`](#validate-1)).
-
-**Parameters:**
-
-| Name | Type | Description |
-|---|---|---|
-| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) physical-unit centre of the slice. |
-| **box_size** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
-| **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
-| **n_grid** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
-| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
-| **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
-| **cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
-| **residual_cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
-
-* **Returns:**
-  **axes** – The `(ax_fit, ax_residual)` axes drawn on.
-* **Return type:**
-  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes
-* **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `plane` is not one of `"xy"`, `"xz"`, `"yz"`.

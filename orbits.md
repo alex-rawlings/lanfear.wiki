@@ -48,7 +48,7 @@ for physical angular frequency.
 | **lines** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3, n_lines, 2) leading (freq, amp) spectral lines. |
 | **diffusion** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) Laskar frequency-diffusion rate per axis, `\|w2 - w1\| / \|w1\|` with `w1`/`w2` the leading frequencies of the first/second half of the integration (NaN where it could not be measured). See [`diffusion_rate`](#diffusion_rate). |
 | **n_periods_used** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) periods each orbit was actually integrated for. Equals `n_periods` except for orbits extended because their frequency drift was high (see [`analyse_family()`](#analyse_family)). Only set when extension was enabled. |
-| **diffusion_previous** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`diffusion_rate()`](#diffusion_rate) of each extended orbit at the integration length *before* its last extension (NaN for orbits never extended). Comparing it with the current rate tells drift that is falling with the window (a regular orbit) from drift that is not (chaos); see [`lanfear.classify.classify_orbits()`](classification.md#classify_orbits). |
+| **diffusion_previous** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`diffusion_rate()`](#diffusion_rate) of each extended orbit at the integration length *before* its last extension (NaN for orbits never extended). Comparing it with the current rate tells drift that is falling with the window (a regular orbit) from drift that is not (chaos); see `lanfear.classify.classify_orbits()`. |
 | **length_unit** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | HO-length -> physical-length conversion factor (the scale radius). A radius in HO units becomes physical when multiplied by this. |
 | **initial_radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) instantaneous radius of each orbit at integration start, i.e. the snapshot radius from the galaxy centre, in HO units. |
 | **source_file** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Path of the particle-data file the orbits were drawn from. |
@@ -214,12 +214,30 @@ Classify these orbits into families.
 
 | Name | Type | Description |
 |---|---|---|
-| **\*\*kwargs** |  | Passed through to [`lanfear.classify.classify_orbits()`](classification.md#classify_orbits). |
+| **\*\*kwargs** |  | Passed through to `lanfear.classify.classify_orbits()`. |
 
 * **Returns:**
   **classification** – The per-orbit family labels and diagnostics.
 * **Return type:**
-  [lanfear.classify.OrbitClassification](classification.md#class-orbitclassification)
+  lanfear.classify.OrbitClassification
+
+
+#### classify_probabilistic
+
+`classify_probabilistic(**kwargs)`
+
+Posterior-probability classification of these orbits.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **\*\*kwargs** |  | Passed through to `lanfear.probabilistic_classify.classify_orbits_probabilistic()` (e.g. `model=` to reuse a previously fitted/saved `BayesianOrbitClassifier` instead of fitting one fresh). |
+
+* **Returns:**
+  **classification** – Per-orbit MAP label, posterior probability and entropy.
+* **Return type:**
+  lanfear.ProbabilisticOrbitClassification
 
 
 ### analyse_states
@@ -278,7 +296,7 @@ whereas a chaotic orbit’s does not. An orbit whose rate has not fallen below
 extended again; one that is still above the threshold but falling is
 extended further, up to `max_extensions` times. Orbits below the threshold
 are never re-integrated. The classification step
-([`lanfear.classify.classify_orbits()`](classification.md#classify_orbits)) applies the same rule to label the
+(`lanfear.classify.classify_orbits()`) applies the same rule to label the
 chaotic orbits irregular.
 
 **Parameters:**

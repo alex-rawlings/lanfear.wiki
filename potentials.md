@@ -2,7 +2,8 @@
 
 `Potential`, `DiscPotential` and `MultiComponentPotential` share a common
 interface – unit handling (`to_ho_state`, `period_to_physical`), black-hole
-bookkeeping (`add_black_hole`, `n_black_holes`), evaluation (`potential`,
+bookkeeping (`add_black_hole`, `n_black_holes`, and the `binary`
+properties of a two-BH snapshot, see [`lanfear.binary`](#module-lanfear.binary)), evaluation (`potential`,
 `acceleration`, `core` for the orbit drivers), `validate` and
 `plot_potential_plane` – implemented once and listed below on each class.
 
@@ -13,7 +14,10 @@ High-level potential construction, unit handling, and validation.
 `ParticleSystem`, splits off the black hole(s), normalises the field
 particles into Hernquist-Ostriker (HO) units, builds the SCF expansion, and
 re-attaches each black hole as a softened point mass at its actual (possibly
-off-centre) position.
+off-centre) position. A bound SMBH binary inside its sphere of influence is
+re-attached as one combined point mass at its centre of mass instead (see
+[`lanfear.binary`](#module-lanfear.binary) and the `binary_treatment` argument of
+[`Potential.from_particles()`](#classmethod-from_particles)).
 
 It also provides `validate()`, which compares the analytical SCF potential
 to the direct-summation potential of the simulation particles and reports the
@@ -132,7 +136,7 @@ this directly.
 
 #### *classmethod* from_particles
 
-`from_particles(particles, n_max, l_max, bh_softening=0.001, G=43009.1)`
+`from_particles(particles, n_max, l_max, bh_softening=0.001, G=43009.1, binary_treatment='auto')`
 
 Build the analytical potential from a prepared ParticleSystem.
 
@@ -143,8 +147,9 @@ Build the analytical potential from a prepared ParticleSystem.
 | **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
 | **n_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Radial truncation order of the HO expansion. |
 | **l_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Angular (spherical-harmonic) truncation order of the HO expansion. |
-| **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in units of the scale radius. |
+| **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in units of the scale radius. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
+| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent a snapshot holding two BHs (see [`lanfear.binary.resolve_binary_treatment()`](#resolve_binary_treatment)). `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
 
 * **Returns:**
   **potential** – The analytical potential with any black holes re-attached.
@@ -168,7 +173,7 @@ reports the fractional agreement.
 |---|---|---|
 | **n_shells** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of log-spaced radial shells to sample. |
 | **n_directions** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of isotropic directions sampled per shell. |
-| **r_range** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `(r_min, r_max)` in *physical* units. Defaults to the 5th-95th percentile of the field-particle radii. |
+| **r_range** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `(r_min, r_max)` in *physical* units. Defaults to the 1st-99th percentile of the field-particle radii. |
 | **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Softening for the direct sum, in HO units. Defaults to a mean interparticle-spacing estimate, which tames discreteness noise. |
 | **include_bh** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True the SCF side includes the black-hole term. Left off by default so the check targets the *field* expansion, which is what the SCF is responsible for representing. |
 | **seed** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Seed for the random direction sampling. |
@@ -306,7 +311,7 @@ black-hole term(s) (see [`validate()`](#validate)).
 | **box_size** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
 | **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
 | **n_grid** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
-| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default softening of a separately attached black hole). |
 | **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
 | **cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
 | **residual_cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
@@ -363,7 +368,8 @@ Wraps `lanfear._core.DiscPotential` (a Miyamoto-Nagai basis). The field
 particles are expanded in a set of MN density-potential pairs of several radial
 and vertical scales; the (non-orthonormal) coefficients solve the Galerkin
 system `gram @ c = b` where `b` is the SCF particle sum and `gram` is the
-fixed basis Gram matrix. The black hole is re-attached as a softened point mass,
+fixed basis Gram matrix. The black hole is re-attached as a softened point mass
+(a compact SMBH binary as one combined point mass, see [`lanfear.binary`](#module-lanfear.binary)),
 exactly as for the spheroidal `Potential`.
 
 Use this for strongly flattened / disc-like systems; use `Potential`
@@ -424,7 +430,7 @@ and a vertical scale becomes one basis member.
 
 #### *classmethod* from_particles
 
-`from_particles(particles, n_radial=8, n_vert=3, a_scales=None, b_scales=None, rcond=0.0001, bh_softening=0.001, G=43009.1)`
+`from_particles(particles, n_radial=8, n_vert=3, a_scales=None, b_scales=None, rcond=0.0001, bh_softening=0.001, G=43009.1, binary_treatment='auto')`
 
 Build the disc potential from a prepared ParticleSystem.
 
@@ -438,8 +444,9 @@ Build the disc potential from a prepared ParticleSystem.
 | **a_scales** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
 | **b_scales** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
 | **rcond** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Eigenvalue-truncation level of the (ill-conditioned) Gram solve: smaller keeps more basis modes (better fit, less stable), larger is smoother/more robust. |
-| **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in scale-radius units. |
+| **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in scale-radius units. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
+| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent a snapshot holding two BHs (see [`lanfear.binary.resolve_binary_treatment()`](#resolve_binary_treatment)). `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
 
 * **Returns:**
   **potential** – The disc potential with any black holes re-attached.
@@ -569,7 +576,7 @@ black-hole term(s) (see [`validate()`](#validate-1)).
 | **box_size** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
 | **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
 | **n_grid** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
-| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default softening of a separately attached black hole). |
 | **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
 | **cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
 | **residual_cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
@@ -807,7 +814,7 @@ constructing this directly.
 
 #### *classmethod* from_particles
 
-`from_particles(particles, components, bh_softening=0.001, G=43009.1, length_unit=None)`
+`from_particles(particles, components, bh_softening=0.001, G=43009.1, length_unit=None, binary_treatment='auto')`
 
 Fit one component per species and superpose them.
 
@@ -817,9 +824,10 @@ Fit one component per species and superpose them.
 |---|---|---|
 | **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned). Its own `scale_radius` is not used – each component estimates its own from its species subset. |
 | **components** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *of* *str to ComponentSpec* | One [`scf_component()`](#scf_component)/[`disc_component()`](#disc_component) per species present in `particles.field`. Every present species must have an entry, and every entry must match a present species – there is no default potential type. |
-| **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each black hole, in composite length-unit units. Black holes are attached once, at the composite level, not per-component. |
+| **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in composite length-unit units. Black holes are attached once, at the composite level, not per-component. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 | **length_unit** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Physical length used as the shared HO length unit. Defaults to the Hernquist-style scale radius (`r_half / (1 + sqrt(2))`, see `ParticleSystem.estimate_scale_radius()`) of every species’ field particles combined – the same convention each individual component uses for its own scale radius, so a single-species system reduces exactly to that component’s own result. |
+| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent a snapshot holding two BHs (see [`lanfear.binary.resolve_binary_treatment()`](#resolve_binary_treatment)). `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
 
 * **Returns:**
   **potential** – The superposed potential with any black holes re-attached.
@@ -828,7 +836,8 @@ Fit one component per species and superpose them.
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If a species present in `particles.field` has no entry in
       `components`, if `components` has an entry for a species not
-      present, or if a species subset is empty.
+      present, if a species subset is empty, or if
+      `binary_treatment` is not recognised.
 
 
 #### validate
@@ -984,7 +993,7 @@ black-hole term(s) (see [`validate()`](#validate-2)).
 | **box_size** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | `(length_1, length_2)` physical-unit side lengths of the box along the plane’s two in-plane axes. |
 | **plane** | *{"xy"* *,*  *"xz"* *,*  *"yz"}* *,* *optional* | Coordinate plane to slice (default `"xy"`); the third coordinate is held fixed at the corresponding component of `centre`. |
 | **n_grid** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of grid points per side (default 150). |
-| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default black-hole softening). |
+| **softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length (scale-radius/HO units) applied to the direct-summation “true” potential (default 1e-3, matching the default softening of a separately attached black hole). |
 | **axes** | *pair* *of* *matplotlib.axes.Axes* *,* *optional* | The `(ax_fit, ax_residual)` axes to draw into. A new 1x2 figure is created if omitted. |
 | **cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Colormap for the fitted-potential panel. |
 | **residual_cmap** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Diverging colormap for the residual panel (centred on zero). |
@@ -1033,3 +1042,184 @@ Convert physical positions/velocities to HO integration states.
   `integrate_batch`/`analyse_batch`.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+Supermassive black-hole (SMBH) binary diagnostics.
+
+A snapshot with two BH particles may hold a bound SMBH binary. How the binary is
+represented in the analytical potential depends on how compact it is compared
+with its sphere of influence:
+
+* A binary with semimajor axis `a` smaller than its influence radius
+  `r_infl` (a bound, and typically hard, binary) orbits on a timescale much
+  shorter than any field orbit that stays outside it. To such orbits it acts
+  like a single point mass `M_1 + M_2` at its centre of mass, which is the
+  most robust *static* representation: freezing the two BHs at their snapshot
+  positions instead imposes a two-centre field no star ever experiences, and
+  makes the result depend on the orbital phase at the snapshot.
+* A wide or unbound pair (`a >= r_infl`) is not yet a binary in that sense,
+  and the two BHs are kept as separate softened point masses.
+
+The choice is made by [`resolve_binary_treatment()`](#resolve_binary_treatment) and applied when a
+potential attaches its black holes (the `binary_treatment` argument of
+`from_particles`). The binary’s semimajor axis is also what
+`lanfear.analyse_family()` uses to flag *binary-interacting* orbits: those
+whose pericentre reaches the binary (see
+`lanfear.OrbitResults.binary_interacting`). No static potential can
+represent such an orbit – in reality it is scattered (slingshot) by the binary
+– so its classification is not trustworthy.
+
+
+### check_binary_treatment
+
+`check_binary_treatment(binary_treatment)`
+
+Raise if `binary_treatment` is not a recognised option.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **binary_treatment** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | The value to check (see `BINARY_TREATMENTS`). |
+
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `binary_treatment` is not one of `BINARY_TREATMENTS`.
+* **Return type:**
+  None
+
+
+### influence_radius
+
+`influence_radius(particles, bh_mass, centre=None, mass_factor=2.0)`
+
+Radius enclosing `mass_factor` times the BH mass in field particles.
+
+The standard N-body definition of the sphere of influence (e.g. Merritt
+2013): the radius within which the enclosed field mass equals twice the
+black-hole (here, binary) mass. Unlike `G M / sigma^2` it needs no
+velocity-dispersion estimate. Every field (non-BH) species contributes.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | The system; only its field particles are used. |
+| **bh_mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Black-hole mass (the binary’s total mass) in physical units. |
+| **centre** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | (3,) centre to measure radii from. Defaults to the origin. |
+| **mass_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Enclosed field mass, in units of `bh_mass`, that defines the radius (default 2). |
+
+* **Returns:**
+  **r_infl** – The influence radius in physical length units; `inf` if the field
+  holds less than `mass_factor * bh_mass` in total.
+* **Return type:**
+  [float](https://docs.python.org/3/builtins/functions.html#float)
+
+
+### *class* BinaryProperties
+
+`BinaryProperties(masses, positions, velocities, separation, semimajor_axis, eccentricity, influence_radius)`
+
+Orbital state of a two-BH system at the snapshot.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **masses** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (2,) BH masses in physical units. |
+| **positions** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (2, 3) BH positions in physical units. |
+| **velocities** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (2, 3) BH velocities in physical units. |
+| **separation** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Current BH separation. |
+| **semimajor_axis** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Semimajor axis of the relative (Keplerian) orbit, from the two-body energy; `inf` if the pair is unbound. |
+| **eccentricity** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Eccentricity of the relative orbit (> 1 if unbound). |
+| **influence_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Radius enclosing twice the binary mass in field particles, measured from the binary’s centre of mass (see [`influence_radius()`](#influence_radius)). |
+
+
+
+#### *property* total_mass *: [float](https://docs.python.org/3/builtins/functions.html#float)*
+
+Combined BH mass `M_1 + M_2`.
+
+* **Returns:**
+  **mass** – Total binary mass in physical units.
+* **Return type:**
+  [float](https://docs.python.org/3/builtins/functions.html#float)
+
+
+#### *property* centre_of_mass *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+Mass-weighted BH position.
+
+* **Returns:**
+  **pos** – (3,) centre of mass in physical units.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* bound *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the two-body energy of the pair is negative.
+
+* **Returns:**
+  **bound** – True if the semimajor axis is finite.
+* **Return type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+
+#### *property* compact *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the pair is a bound binary inside its sphere of influence.
+
+This is the criterion `binary_treatment="auto"` uses to replace the
+two BHs by one point mass: `a < r_infl`.
+
+* **Returns:**
+  **compact** – True if bound and `semimajor_axis < influence_radius`.
+* **Return type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+
+### binary_properties
+
+`binary_properties(particles, G=43009.1, influence_mass_factor=2.0)`
+
+Orbital elements and influence radius of a two-BH snapshot.
+
+The relative orbit is treated as an isolated Keplerian two-body problem
+(the field’s contribution to the pair’s relative motion is neglected,
+which is accurate for a bound binary, whose enclosed field mass is small).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | The system (physical units). |
+| **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
+| **influence_mass_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Passed to [`influence_radius()`](#influence_radius) as `mass_factor`. |
+
+* **Returns:**
+  **binary** – The binary’s properties, or None unless the system holds exactly two
+  BH particles.
+* **Return type:**
+  [BinaryProperties](#class-binaryproperties) or None
+
+
+### resolve_binary_treatment
+
+`resolve_binary_treatment(binary, binary_treatment)`
+
+Decide whether a two-BH system is attached as one combined point mass.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **binary** | [*BinaryProperties*](#class-binaryproperties) *or* *None* | The binary (None unless the snapshot holds exactly two BHs). |
+| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* | `"auto"` combines the pair only when it is a bound binary with `a < r_infl` ([`BinaryProperties.compact`](#property-compact--bool)); `"point"` always combines it; `"separate"` never does. |
+
+* **Returns:**
+  **combine** – True if the two BHs should be attached as one point mass at their
+  centre of mass.
+* **Return type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `binary_treatment` is not recognised.

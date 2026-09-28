@@ -17,6 +17,13 @@ every threshold it applies) and only adds calibrated uncertainty around the
 boundaries that classifier already draws. See [Choosing parameters and checking convergence](tuning.md) for those
 thresholds themselves.
 
+With a central SMBH binary, pass `drop_binary_interacting=True` to
+`classify_probabilistic()` (or `fit_probabilistic_classifier()`) to leave
+out the orbits flagged as reaching the binary, so they are neither classified
+nor used for training. A `classification` passed in must then have been
+computed without them too, e.g. `res.classify(drop_binary_interacting=True)`
+(see “SMBH binaries” in [Usage](usage.md)).
+
 ## Quickstart
 
 Everything below works out of the box on any `OrbitResults` that already

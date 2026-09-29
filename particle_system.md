@@ -4,8 +4,9 @@ Particle data container and Gadget-4 HDF5 reader.
 
 A [`ParticleSystem`](#class-particlesystem) holds positions, velocities, masses, IDs and a
 per-particle species label. It knows how to load a Gadget-4 HDF5 snapshot,
-recentre and align the system, and hand off the field (non-BH) particles to the
-SCF potential in Hernquist-Ostriker (HO) units.
+recentre and align the system, estimate the pattern speed of a tumbling figure,
+and hand off the field (non-BH) particles to the SCF potential in
+Hernquist-Ostriker (HO) units.
 
 HO units: `G = M_field = scale_radius = 1`. The scale radius is estimated from
 the field half-mass radius as `r_half / (1 + sqrt(2))` (exact for a Hernquist
@@ -14,7 +15,7 @@ profile), and the mass unit is the total field (non-BH) mass.
 
 ### *class* ParticleSystem
 
-`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None, source_file=None, centring=None)`
+`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None, source_file=None, centring=None, pattern_speed=None)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -35,6 +36,7 @@ and `mass`/`ids`/`species` have shape `(N,)`.
 | **scale_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Cached HO scale radius; populated by [`estimate_scale_radius()`](#estimate_scale_radius). |
 | **source_file** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Path the system was loaded from; populated by [`from_gadget_hdf5()`](#classmethod-from_gadget_hdf5). |
 | **centring** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | The `on`/`centre` selector last used by [`recentre()`](#recentre); `None` if the system has not been recentred. |
+| **pattern_speed** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) angular velocity of the figure (its pattern speed), in physical units (velocity unit / length unit, e.g. km/s/kpc) and in the current coordinate frame. Set by [`prepare()`](#prepare) (estimated by default, see [`estimate_pattern_speed()`](#estimate_pattern_speed)) and inherited by the potentials built from this system, which then rotate rigidly at this rate. `None` (not set) and all-zero both mean a static figure. |
 
 
 
@@ -86,7 +88,7 @@ Return a new ParticleSystem containing the masked particles.
 
 * **Returns:**
   **system** – A new system holding only the selected particles (carrying over the
-  current scale radius, source file, and centring).
+  current scale radius, source file, centring and pattern speed).
 * **Return type:**
   [ParticleSystem](#class-particlesystem)
 
@@ -326,7 +328,8 @@ shape. Assumes the system has already been recentred.
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system, used only for the boundedness ranking (default: the Gadget unit system used throughout, kpc / 1e10 Msun / km/s). |
 
 * **Returns:**
-  **rotation** – The (3, 3) rotation matrix applied to positions and velocities.
+  **rotation** – The (3, 3) rotation matrix applied to positions and velocities
+  (and to `pattern_speed`, if already set).
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
@@ -337,12 +340,13 @@ shape. Assumes the system has already been recentred.
 
 Heuristically flag likely figure rotation (a tumbling figure).
 
-Figure rotation – the pattern speed at which a non-axisymmetric figure
-tumbles – is a *time-dependent* quantity that a single snapshot cannot
-measure rigorously (that needs consecutive snapshots or a
-Tremaine-Weinberg-type analysis). This method instead flags the regime
-in which figure rotation is likely and in which the classifier (which
-integrates orbits in a *static* potential) would mis-assign families: a
+Figure rotation is the pattern speed at which a non-axisymmetric
+figure tumbles. [`estimate_pattern_speed()`](#estimate_pattern_speed) measures it, and
+[`prepare()`](#prepare) uses that measurement by default. This method is the
+cheaper kinematic heuristic that [`prepare()`](#prepare) falls back on when
+orbits are to be integrated in a *static* potential (no pattern speed
+set). It flags the regime in which figure rotation is likely and a
+static potential would therefore mis-assign families: a
 non-axisymmetric field (in-plane axis ratio `b/a` below
 `axis_ratio_threshold`) that also shows significant ordered rotation
 about its short axis (`|v_rot| / sigma` above `rotation_threshold`).
@@ -370,22 +374,97 @@ having been aligned first. A warning is logged when rotation is detected.
   [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
+#### estimate_pattern_speed
+
+`estimate_pattern_speed(bound_fraction=0.5, significance=3.0, G=43009.1)`
+
+Estimate the figure’s pattern speed from a single snapshot.
+
+Uses the shape tensor `T = sum m x x^T / |x| = sum m r u u^T`
+(`u = x / r`, `r = |x|`) of the most bound `bound_fraction` of
+the field particles, the same particles [`align()`](#align) uses. The
+snapshot gives both the tensor and its exact instantaneous rate of
+change,
+
+> dT/dt = sum m [(u . v) u u^T + w u^T + u w^T],   w = v - u (u . v),
+
+in which every particle contributes `m` times a velocity. The
+weighting by `1 / r` is chosen for that reason. The reduced tensor
+`sum m u u^T` that [`align()`](#align) diagonalises would give contributions
+`~ m v / r`, which diverge at the centre, so a few central particles
+would dominate the rate and its noise. The plain tensor `sum m x x^T`
+(contributions `~ m v r`) would be dominated by the outskirts instead.
+A figure rotating rigidly at angular velocity `Omega` has
+`dT/dt = [Omega x, T]`. In the principal frame (eigenvalues
+`lambda_i`) the off-diagonal rates therefore give every component:
+
+> Omega_k = (dT/dt)_ij / (lambda_i - lambda_j),   (i, j, k) cyclic.
+
+This is the three-dimensional form of the single-snapshot m = 2
+moment method of Dehnen, Semczuk & Schoenrich (2023). The derivative is
+that of the density itself, which is stationary for a non-tumbling
+figure, so ordered streaming (a rotating but non-tumbling system)
+gives no signal. The particle set is fixed by boundedness, not
+position, so no particles cross a selection boundary.
+
+Each component’s Poisson uncertainty is estimated from the scatter of
+the per-particle contributions to `(dT/dt)_ij`. A component is kept
+only if it exceeds `significance` times its uncertainty; otherwise it
+is set to zero. Rotation about an axis of symmetry (`lambda_i` close
+to `lambda_j`) is undefined: the uncertainty then diverges and the
+component is dropped. A spherical, axisymmetric or non-tumbling figure
+therefore gets a zero pattern speed, and its orbits are integrated in
+a static potential.
+
+The estimate assumes the figure rotates rigidly and steadily. Changes
+of shape (e.g. a merger remnant that is still settling) also contribute
+to `dT/dt` and bias the result. The system should already be recentred
+in position and velocity (see [`recentre()`](#recentre)).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **bound_fraction** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Fraction (by particle count) of the most bound field particles used (default 0.5, matching [`align()`](#align)). |
+| **significance** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | A component is used only if `\|Omega_k\|` exceeds this many times its uncertainty (default 3). |
+| **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system, used only for the boundedness ranking (see [`align()`](#align)). |
+
+* **Returns:**
+  **result** – `"pattern_speed"` (numpy.ndarray, (3,) angular velocity in the
+  current frame, physical units, insignificant components zeroed);
+  `"principal_axes"` (numpy.ndarray, (3, 3), columns are the long,
+  intermediate and short axes in the current frame – the x, y, z
+  axes once [`align()`](#align) has run); `"principal_pattern_speed"` and
+  `"uncertainty"` (numpy.ndarray, (3,) raw estimate and its
+  1-sigma uncertainty about each principal axis); `"significant"`
+  (numpy.ndarray of bool, (3,)); `"eigenvalues"` (numpy.ndarray,
+  (3,) of the normalised tensor, descending); and `"n_particles"`
+  (int, particles used).
+* **Return type:**
+  [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)
+
+
 #### prepare
 
-`prepare(centre='bh', check_figure_rotation=True)`
+`prepare(centre='bh', check_figure_rotation=True, pattern_speed='estimate')`
 
-Recentre, align, and estimate the scale radius (in place).
+Recentre, align, estimate the scale radius and the pattern speed.
 
 Convenience wrapper that runs [`recentre()`](#recentre), [`align()`](#align) and
-[`estimate_scale_radius()`](#estimate_scale_radius) in sequence, then (optionally) checks for
-figure rotation and warns if it is detected.
+[`estimate_scale_radius()`](#estimate_scale_radius) in sequence, then sets
+`pattern_speed`, which the potentials built from this system
+inherit. By default the pattern speed is estimated with
+[`estimate_pattern_speed()`](#estimate_pattern_speed).
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
 | **centre** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentre) (default `"bh"`). |
-| **check_figure_rotation** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default), run [`detect_figure_rotation()`](#detect_figure_rotation) and log a warning if figure rotation is detected. |
+| **check_figure_rotation** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default) and the resulting pattern speed is zero (so orbits will be integrated in a static potential), run [`detect_figure_rotation()`](#detect_figure_rotation) and log a warning if the figure nevertheless looks like it is tumbling. |
+| **pattern_speed** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `"estimate"` (default) to measure it with [`estimate_pattern_speed()`](#estimate_pattern_speed); `"none"` for a static figure; a number for rotation about the (aligned) short axis z; or a (3,) angular-velocity vector in the aligned frame. Physical units (velocity unit / length unit, e.g. km/s/kpc). |
 
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `pattern_speed` is not one of the accepted forms.
 * **Return type:**
   None

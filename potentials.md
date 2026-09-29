@@ -144,7 +144,7 @@ Build the analytical potential from a prepared ParticleSystem.
 
 | Name | Type | Description |
 |---|---|---|
-| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius and pattern speed estimated). Its `pattern_speed` is inherited as the potential’s [`pattern_speed`](#property-pattern_speed--ndarray). |
 | **n_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Radial truncation order of the HO expansion. |
 | **l_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Angular (spherical-harmonic) truncation order of the HO expansion. |
 | **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in units of the scale radius. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
@@ -269,6 +269,34 @@ Number of black holes attached to the potential.
   [int](https://docs.python.org/3/builtins/functions.html#int)
 
 
+#### *property* pattern_speed *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+Angular velocity at which the figure rotates (physical units).
+
+Inherited from `particles.pattern_speed` by `from_particles` (see
+`lanfear.ParticleSystem.prepare()`), and may be reassigned: `None`
+or `"none"` makes the potential static, a number rotates it about z,
+and a (3,) vector sets the full angular velocity (velocity unit /
+length unit, e.g. km/s/kpc). Orbits are integrated in the inertial
+frame in the potential rotating at this rate, and analysed in the
+co-rotating frame (see `lanfear.analyse_family()`).
+
+* **Returns:**
+  **omega** – (3,) angular velocity; all zero for a static potential.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* pattern_speed_ho *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+The pattern speed in HO units (rad / HO time), for the C++ core.
+
+* **Returns:**
+  **omega_ho** – (3,) angular velocity in HO units.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
 #### period_to_physical
 
 `period_to_physical(period_ho)`
@@ -340,6 +368,16 @@ Evaluate the potential at physical Cartesian points.
   **phi** – (N,) potential values in HO units.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* rotating *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the figure rotates (a non-zero [`pattern_speed`](#property-pattern_speed--ndarray)).
+
+* **Returns:**
+  **rotating** – True if any component of the pattern speed is non-zero.
+* **Return type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
 
 
 #### to_ho_state
@@ -438,7 +476,7 @@ Build the disc potential from a prepared ParticleSystem.
 
 | Name | Type | Description |
 |---|---|---|
-| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius estimated). |
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, scale radius and pattern speed estimated). Its `pattern_speed` is inherited as the potential’s [`pattern_speed`](#property-pattern_speed--ndarray-1). |
 | **n_radial** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of radial scales in the default basis. |
 | **n_vert** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of vertical scales in the default basis. |
 | **a_scales** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Explicit basis scales; if both are given they override the default basis built from the particle distribution. |
@@ -534,6 +572,34 @@ Number of black holes attached to the potential.
   [int](https://docs.python.org/3/builtins/functions.html#int)
 
 
+#### *property* pattern_speed *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+Angular velocity at which the figure rotates (physical units).
+
+Inherited from `particles.pattern_speed` by `from_particles` (see
+`lanfear.ParticleSystem.prepare()`), and may be reassigned: `None`
+or `"none"` makes the potential static, a number rotates it about z,
+and a (3,) vector sets the full angular velocity (velocity unit /
+length unit, e.g. km/s/kpc). Orbits are integrated in the inertial
+frame in the potential rotating at this rate, and analysed in the
+co-rotating frame (see `lanfear.analyse_family()`).
+
+* **Returns:**
+  **omega** – (3,) angular velocity; all zero for a static potential.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* pattern_speed_ho *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+The pattern speed in HO units (rad / HO time), for the C++ core.
+
+* **Returns:**
+  **omega_ho** – (3,) angular velocity in HO units.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
 #### period_to_physical
 
 `period_to_physical(period_ho)`
@@ -605,6 +671,16 @@ Evaluate the potential at physical Cartesian points.
   **phi** – (N,) potential values in HO units.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* rotating *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the figure rotates (a non-zero [`pattern_speed`](#property-pattern_speed--ndarray-1)).
+
+* **Returns:**
+  **rotating** – True if any component of the pattern speed is non-zero.
+* **Return type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
 
 
 #### to_ho_state
@@ -822,7 +898,7 @@ Fit one component per species and superpose them.
 
 | Name | Type | Description |
 |---|---|---|
-| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned). Its own `scale_radius` is not used – each component estimates its own from its species subset. |
+| **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, pattern speed estimated). Its own `scale_radius` is not used – each component estimates its own from its species subset. Its `pattern_speed` (estimated from every species together) is inherited as the composite’s [`pattern_speed`](#property-pattern_speed--ndarray-2): all components rotate together as one figure. |
 | **components** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *of* *str to ComponentSpec* | One [`scf_component()`](#scf_component)/[`disc_component()`](#disc_component) per species present in `particles.field`. Every present species must have an entry, and every entry must match a present species – there is no default potential type. |
 | **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in composite length-unit units. Black holes are attached once, at the composite level, not per-component. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
@@ -951,6 +1027,34 @@ Number of black holes attached to the potential.
   [int](https://docs.python.org/3/builtins/functions.html#int)
 
 
+#### *property* pattern_speed *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+Angular velocity at which the figure rotates (physical units).
+
+Inherited from `particles.pattern_speed` by `from_particles` (see
+`lanfear.ParticleSystem.prepare()`), and may be reassigned: `None`
+or `"none"` makes the potential static, a number rotates it about z,
+and a (3,) vector sets the full angular velocity (velocity unit /
+length unit, e.g. km/s/kpc). Orbits are integrated in the inertial
+frame in the potential rotating at this rate, and analysed in the
+co-rotating frame (see `lanfear.analyse_family()`).
+
+* **Returns:**
+  **omega** – (3,) angular velocity; all zero for a static potential.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* pattern_speed_ho *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+The pattern speed in HO units (rad / HO time), for the C++ core.
+
+* **Returns:**
+  **omega_ho** – (3,) angular velocity in HO units.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
 #### period_to_physical
 
 `period_to_physical(period_ho)`
@@ -1022,6 +1126,16 @@ Evaluate the potential at physical Cartesian points.
   **phi** – (N,) potential values in HO units.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* rotating *: [bool](https://docs.python.org/3/builtins/functions.html#bool)*
+
+Whether the figure rotates (a non-zero [`pattern_speed`](#property-pattern_speed--ndarray-2)).
+
+* **Returns:**
+  **rotating** – True if any component of the pattern speed is non-zero.
+* **Return type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
 
 
 #### to_ho_state

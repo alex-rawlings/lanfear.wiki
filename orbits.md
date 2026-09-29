@@ -18,10 +18,21 @@ mpirun -n 64 python my_analysis.py
 
 and set `OMP_NUM_THREADS` for per-rank threading (hybrid MPI+OpenMP).
 
+Figure rotation: a potential with a non-zero `pattern_speed` (see
+`lanfear.ParticleSystem.prepare()`) is a figure rotating rigidly at that
+angular velocity. Orbits are always integrated in the inertial frame, in the
+rotating potential `Phi(R(t)^T x)`, so the static case (zero pattern speed)
+uses exactly the same machinery. Every per-orbit quantity (summary columns,
+frequencies, trajectories) is measured in the co-rotating frame of the figure,
+where the potential is static and a regular orbit is a steady 3-torus: its
+positions are the body-frame ones and its velocities `dx_b/dt`. The
+`energy*` columns hold the Jacobi integral `E_J = E - Omega . L`, which is
+conserved in a rotating potential and reduces to the energy `E` when static.
+
 
 ### *class* OrbitResults
 
-`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals, lines, diffusion, n_periods_used=None, diffusion_previous=None, source_file=None, n_max=None, l_max=None, particle_type=None, centring=None, binary_semimajor_axis=None, binary_interaction_factor=1.0)`
+`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals, lines, diffusion, n_periods_used=None, diffusion_previous=None, source_file=None, n_max=None, l_max=None, particle_type=None, centring=None, binary_semimajor_axis=None, binary_interaction_factor=1.0, pattern_speed=None)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -33,6 +44,11 @@ populate them, and they are required. All frequencies are signed angular frequen
 units (rad / HO time); a
 negative sign encodes the sense of circulation. Multiply by `1 / time_unit`
 for physical angular frequency.
+
+When the potential rotates (a non-zero `pattern_speed`), the summary
+columns and frequencies are measured in the co-rotating frame of the
+figure, and the `energy0`/`energy_mean`/`energy_drift` columns refer
+to the Jacobi integral `E - Omega . L` (see [`lanfear.orbits`](#module-lanfear.orbits)).
 
 **Parameters:**
 
@@ -58,6 +74,7 @@ for physical angular frequency.
 | **centring** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | The centring selector (see `ParticleSystem.recentre()`) used to recentre the particle system before integration. |
 | **binary_semimajor_axis** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Semimajor axis of the central SMBH binary (physical length units), set by [`analyse_family()`](#analyse_family) when the potential holds a bound two-BH binary; None otherwise. Drives [`binary_interacting`](#property-binary_interacting--ndarray). |
 | **binary_interaction_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An orbit is binary-interacting if its pericentre is below this many binary semimajor axes (default 1). May be changed after integration; [`binary_interacting`](#property-binary_interacting--ndarray) is recomputed on access. |
+| **pattern_speed** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) angular velocity of the figure the orbits were integrated in (physical units, velocity unit / length unit); all zero for a static potential. None for archives written before figure rotation was supported (which were all static). |
 
 
 
@@ -215,9 +232,10 @@ single NumPy archive. Reload it with [`load()`](#classmethod-load) to resume ana
 Provenance metadata is included when available: the source particle
 file (`source_file`), the SCF truncation orders
 (`n_max`/`l_max`), the integrated particle type
-(`particle_type`), the centring method (`centring`), and
+(`particle_type`), the centring method (`centring`),
 the SMBH binary’s semimajor axis and interaction factor
-(`binary_semimajor_axis`/`binary_interaction_factor`).
+(`binary_semimajor_axis`/`binary_interaction_factor`), and
+the figure’s pattern speed (`pattern_speed`).
 
 The archive is *uncompressed*, and the large per-orbit float arrays
 (`summary`, `fundamentals`, `lines`, `diffusion`, `initial_radius`) are
@@ -298,19 +316,22 @@ Posterior-probability classification of these orbits.
 
 ### analyse_states
 
-`analyse_states(scf, states, n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True)`
+`analyse_states(scf, states, n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True, pattern_speed=None)`
 
 Integrate and frequency-analyse HO-unit states, MPI-distributed.
 
 Integrates each orbit and extracts the leading `n_lines` spectral lines
-per axis (the frequency data that drives classification).
+per axis (the frequency data that drives classification). With a non-zero
+`pattern_speed` the potential rotates rigidly: orbits are integrated in
+the inertial frame and analysed in the co-rotating frame (see
+[`lanfear.orbits`](#module-lanfear.orbits)).
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
 | **scf** | *lanfear._core.SCFPotential* *or* *lanfear._core.DiscPotential* | The C++ potential; need only be valid on `root` (it is broadcast). |
-| **states** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *or* *None* | (N, 6) initial states in HO units; need only be valid on `root`. |
+| **states** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *or* *None* | (N, 6) inertial initial states in HO units; need only be valid on `root`. |
 | **n_periods** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of orbital periods to integrate. |
 | **n_samples** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of uniform samples per orbit. |
 | **abs_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Absolute tolerance of the adaptive integrator. |
@@ -319,6 +340,7 @@ per axis (the frequency data that drives classification).
 | **comm** | *None* *,* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *, or* *mpi4py.MPI.Comm* *,* *optional* | Communicator selector (see `_resolve_comm()`). |
 | **root** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Rank holding the inputs and receiving the result. |
 | **progress** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default), the C++ core prints `"<X>% of particles integrated"` every 10% of orbits. Under MPI only the `root` rank reports (on its own share of the orbits) to avoid interleaved output from every rank. |
+| **pattern_speed** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | (3,) angular velocity of the figure in HO units (rad / HO time); need only be valid on `root`. None (default) or zero for a static potential. |
 
 * **Returns:**
   * **summary** (*numpy.ndarray or None*) – (N, len(SUMMARY_COLUMNS)) dynamics summary on `root`.
@@ -354,6 +376,12 @@ extended further, up to `max_extensions` times. Orbits below the threshold
 are never re-integrated. The classification step
 (`lanfear.classify.classify_orbits()`) applies the same rule to label the
 chaotic orbits irregular.
+
+If `potential` rotates (a non-zero `potential.pattern_speed`, inherited
+from the particle system, see `ParticleSystem.prepare()`), each orbit is
+integrated in the inertial frame in the rigidly rotating potential and
+analysed in its co-rotating frame; the pattern speed is recorded on the
+results (see [`lanfear.orbits`](#module-lanfear.orbits)).
 
 If `potential` holds a bound SMBH binary (`potential.binary`, set by
 `from_particles` for a snapshot with two BHs), its semimajor axis is
@@ -399,7 +427,7 @@ them from downstream analysis with
 
 ### *class* ParticleTrajectory
 
-`ParticleTrajectory(particle_id, pos, vel, energy, time, status)`
+`ParticleTrajectory(particle_id, pos, vel, energy, time, status, pattern_speed=None)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -412,16 +440,22 @@ re-integrates one particle on demand (via
 `potential.core.integrate_orbit`, the single-orbit counterpart of the
 batch integrator) and keeps only that trajectory, in physical units.
 
+For a rotating potential (non-zero `potential.pattern_speed`) the orbit is
+integrated in the inertial frame but recorded in the co-rotating frame of
+the figure, where the potential is static; for a static potential the two
+frames coincide.
+
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
 | **particle_id** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or* *None* | Identifier of the particle this trajectory belongs to. |
-| **pos** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples, 3) positions in physical length units, uniformly sampled in time. |
-| **vel** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples, 3) velocities in physical velocity units, sampled at the same times as `pos`. |
-| **energy** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples,) specific orbital energy `0.5 \|v\|^2 + Phi` in physical units (velocity unit squared, e.g. (km/s)^2), sampled at the same times as `pos`. |
+| **pos** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples, 3) co-rotating-frame positions in physical length units, uniformly sampled in time. |
+| **vel** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples, 3) co-rotating-frame velocities `d pos / dt` in physical velocity units, sampled at the same times as `pos`. |
+| **energy** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples,) Jacobi integral `0.5 \|vel\|^2 + Phi - 0.5 \|Omega x pos\|^2` (the specific orbital energy `0.5 \|v\|^2 + Phi` for a static potential) in physical units (velocity unit squared, e.g. (km/s)^2), sampled at the same times as `pos`. It is conserved along the orbit. |
 | **time** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (n_samples,) physical times at which `pos` was sampled. |
 | **status** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Integrator status (0 ok, 1 period estimate failed, 2 NaN encountered); `pos`/`vel`/`energy`/`time` may be short or empty when non-zero. |
+| **pattern_speed** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) angular velocity of the figure (physical units); all zero (default) for a static potential. |
 
 
 
@@ -435,9 +469,9 @@ Integrate one particle and keep its trajectory.
 
 | Name | Type | Description |
 |---|---|---|
-| **potential** | [*Potential*](potentials.md#class-potential) *,* [*DiscPotential*](potentials.md#class-discpotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) | The analytical potential to integrate in. |
+| **potential** | [*Potential*](potentials.md#class-potential) *,* [*DiscPotential*](potentials.md#class-discpotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) | The analytical potential to integrate in (rotating at its `pattern_speed`). |
 | **pos_phys** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) particle position in physical length units. |
-| **vel_phys** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) particle velocity in physical velocity units. |
+| **vel_phys** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (3,) particle (inertial) velocity in physical velocity units. |
 | **particle_id** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Identifier to attach to the trajectory (for labelling plots). |
 | **n_periods** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of orbital periods to integrate. |
 | **n_samples** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of uniformly time-spaced trajectory samples to keep. |
@@ -503,11 +537,12 @@ than one per segment.
 
 `plot_energy(ax=None, relative=True, **plot_kwargs)`
 
-Plot the orbit’s specific energy as a function of time.
+Plot the orbit’s specific energy (Jacobi integral) against time.
 
-For a conservative (static) potential the energy should be constant,
-so any trend in this plot is integration error; it is the per-sample
-view of the `energy_drift` summary column.
+The plotted quantity is `energy`: the specific energy for a
+static potential, or the Jacobi integral for a rotating one. Either is
+conserved, so any trend in this plot is integration error; it is the
+per-sample view of the `energy_drift` summary column.
 
 **Parameters:**
 

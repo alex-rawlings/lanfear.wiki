@@ -1,9 +1,12 @@
 # Particle system
 
-Particle data container and Gadget-4 HDF5 reader.
+Particle data container and Gadget-3/4 HDF5 reader.
 
 A [`ParticleSystem`](#class-particlesystem) holds positions, velocities, masses, IDs and a
-per-particle species label. It knows how to load a Gadget-4 HDF5 snapshot,
+per-particle species label. It knows how to load a Gadget-3/4 HDF5 snapshot
+(whole, or only a list of particle IDs, streamed in chunks so a selection from
+a snapshot too large for memory still loads; a selection from a periodic box is
+unwrapped across the box edges; everything is converted to physical units),
 recentre and align the system, estimate the pattern speed of a tumbling figure,
 and hand off the field (non-BH) particles to the SCF potential in
 Hernquist-Ostriker (HO) units.
@@ -15,7 +18,7 @@ profile), and the mass unit is the total field (non-BH) mass.
 
 ### *class* ParticleSystem
 
-`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None, source_file=None, centring=None, pattern_speed=None, pattern_speed_sigma=None, orientation=None)`
+`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None, source_file=None, centring=None, pattern_speed=None, pattern_speed_sigma=None, orientation=None, box_size=None, scale_factor=None)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -39,31 +42,68 @@ and `mass`/`ids`/`species` have shape `(N,)`.
 | **pattern_speed** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) angular velocity of the figure (its pattern speed), in physical units (velocity unit / length unit, e.g. km/s/kpc) and in the current coordinate frame. Set by [`prepare()`](#prepare) (estimated by default, see [`estimate_pattern_speed()`](#estimate_pattern_speed)) and inherited by the potentials built from this system, which then rotate rigidly at this rate. `None` (not set) and all-zero both mean a static figure. |
 | **pattern_speed_sigma** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) 1-sigma uncertainty of each component of `pattern_speed` (same units and frame), propagated from the estimator’s per-principal- axis uncertainties assuming independent errors. Set by [`prepare()`](#prepare) when the pattern speed is estimated, including when every component was below the significance cut and the pattern speed was set to zero (the uncertainty then bounds the undetected rotation). `None` when the pattern speed was given explicitly or not set. NaN components are undefined (rotation about an axis of symmetry). |
 | **orientation** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | The reference [`orient_axes()`](#orient_axes) fixed the axis signs by: `"pattern"` (+z along the pattern speed) or `"spin"` (+z along the net angular momentum), and +x along the net `L_x` in both cases. `None` if the axis signs were not fixed (they are then arbitrary). |
+| **box_size** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) side lengths of the periodic box the particles were loaded from, along the snapshot’s axes; populated by [`from_gadget_hdf5()`](#classmethod-from_gadget_hdf5), which has already unwrapped the positions across the box edges. `None` for a non-periodic snapshot. |
+| **scale_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Cosmological scale factor of the snapshot the particles were loaded from; populated by [`from_gadget_hdf5()`](#classmethod-from_gadget_hdf5). `None` for a non-cosmological snapshot. |
 
 
 
 #### *classmethod* from_gadget_hdf5
 
-`from_gadget_hdf5(filename)`
+`from_gadget_hdf5(filename, ids=None, chunk_size=4194304, periodic=None, cosmological=None)`
 
-Load a Gadget-4 HDF5 snapshot.
+Load a Gadget-3/4 HDF5 snapshot, optionally only the given particle IDs.
 
 Reads every `PartTypeX` group present, taking `Coordinates`,
 `Velocities`, `ParticleIDs` and masses (per-particle `Masses` if
 present, otherwise the constant from the header `MassTable`).
 
+Everything is converted to physical units on loading. For a
+cosmological snapshot (scale factor `a` = header `Time`, Hubble
+parameter `h` = `HubbleParam`) each field is multiplied by
+`a**a_scaling * h**h_scaling`, with the exponents Gadget-4 records on
+each dataset. Gadget-3 records none, so the defaults apply: positions
+comoving in length/h, `(1, -1)`; velocities stored as
+`v_pec / sqrt(a)`, `(0.5, 0)`; masses in mass/h, `(0, -1)`.
+Velocities are the physical peculiar velocities,
+without the Hubble flow. A non-cosmological snapshot is already
+physical (`Time` is then a time and `HubbleParam` plays no part in
+the dynamics), so it is left as stored. Units stay those of the
+simulation, e.g. kpc, 1e10 Msun and km/s for the Gadget defaults.
+
+The snapshot is streamed in blocks of `chunk_size` rows. With `ids`,
+only the matching particles are kept from each block, so a selection
+from a snapshot of billions of particles (e.g. one halo of a
+cosmological box) needs memory for the selection plus one block, not
+the whole snapshot.
+
+For a periodic snapshot the positions are unwrapped across the box
+edges, so a system straddling an edge (e.g. a halo near the boundary of
+a cosmological box) comes out contiguous. Each axis is wrapped to
+within half a box of the mass-weighted circular mean of the loaded
+particles, so the selection must be smaller than half the box (a
+warning is logged otherwise). Velocities are unchanged. The box size
+is converted to physical units like the positions.
+
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **filename** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | Path to the Gadget-4 HDF5 snapshot file. |
+| **filename** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | Path to the Gadget-3/4 HDF5 snapshot file. |
+| **ids** | *array_like* *,* *optional* | Particle IDs to load (any species; include the black holes’ IDs to centre on them). Duplicates are ignored and the particles keep their snapshot order. `None` (default) loads every particle. |
+| **chunk_size** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Rows read per block (default `2**22`). |
+| **periodic** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Whether the snapshot is a periodic box, with side lengths from the header `BoxSize`. `None` (default) detects it from the `PERIODIC` option Gadget-4 records in the `Config` group. A snapshot without that group (e.g. Gadget-3) is taken to be periodic if it is cosmological and has a positive `BoxSize`. |
+| **cosmological** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Whether the snapshot comes from a comoving integration and needs converting to physical units. `None` (default) detects it from the `ComovingIntegrationOn` parameter Gadget-4 records in the `Parameters` group. A snapshot without that group (e.g. Gadget-3) is taken to be comoving if its header has `Redshift = 1 / Time - 1` and `Omega0 > 0`, as Gadget-2/3 write for comoving runs (`Redshift = 0` otherwise). The detected setting is logged at debug level; pass `True`/`False` to override it. |
 
 * **Returns:**
-  **system** – All particle groups concatenated into a single system.
+  **system** – All (selected) particle groups concatenated into a single system.
 * **Return type:**
   [ParticleSystem](#class-particlesystem)
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the file contains no particle group with `Coordinates`.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the file contains no particle group with `Coordinates`, if
+      `ids` is given but empty, or if none of `ids` is in the
+      snapshot, if the snapshot is periodic but has no positive
+      `BoxSize`, or if it is cosmological but has no `Time` or
+      `HubbleParam`.
 
 
 #### *property* n_particles *: [int](https://docs.python.org/3/builtins/functions.html#int)*
@@ -91,7 +131,7 @@ Return a new ParticleSystem containing the masked particles.
 * **Returns:**
   **system** – A new system holding only the selected particles (carrying over the
   current scale radius, source file, centring, pattern speed and its
-  uncertainty, and orientation).
+  uncertainty, orientation, box size and scale factor).
 * **Return type:**
   [ParticleSystem](#class-particlesystem)
 

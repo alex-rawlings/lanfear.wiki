@@ -32,7 +32,7 @@ conserved in a rotating potential and reduces to the energy `E` when static.
 
 ### *class* OrbitResults
 
-`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals, lines, diffusion, n_periods_used=None, diffusion_previous=None, source_file=None, n_max=None, l_max=None, particle_type=None, centring=None, binary_semimajor_axis=None, binary_interaction_factor=1.0, pattern_speed=None)`
+`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals, lines, diffusion, planar_lines, n_periods_used=None, diffusion_previous=None, source_file=None, n_max=None, l_max=None, particle_type=None, centring=None, binary_semimajor_axis=None, binary_interaction_factor=1.0, pattern_speed=None, pattern_speed_sigma=None, orientation=None, system_radius=None, runaway_factor=10.0)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -63,8 +63,9 @@ to the Jacobi integral `E - Omega . L` (see [`lanfear.orbits`](#module-lanfear.o
 | **fundamentals** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) signed fundamental frequency per axis (HO units). |
 | **lines** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3, n_lines, 2) leading (freq, amp) spectral lines. |
 | **diffusion** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) Laskar frequency-diffusion rate per axis, `\|w2 - w1\| / \|w1\|` with `w1`/`w2` the leading frequencies of the first/second half of the integration (NaN where it could not be measured). See [`diffusion_rate`](#diffusion_rate). |
+| **planar_lines** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3, n_lines, 2) leading signed (freq, amp) lines of the planar position signals about each axis, `y + i z` (about x), `z + i x` (about y) and `x + i y` (about z), DC removed. A loop circulating about an axis in the sense of positive `L` there has a positive leading line; a box has comparable lines at `+w` and `-w`. For the plane perpendicular to the pattern speed, the inertial-frame spectrum is this one shifted by exactly `+\|Omega_p\|`. |
 | **n_periods_used** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) periods each orbit was actually integrated for. Equals `n_periods` except for orbits extended because their frequency drift was high (see [`analyse_family()`](#analyse_family)). Only set when extension was enabled. |
-| **diffusion_previous** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`diffusion_rate()`](#diffusion_rate) of each extended orbit at the integration length *before* its last extension (NaN for orbits never extended). Comparing it with the current rate tells drift that is falling with the window (a regular orbit) from drift that is not (chaos); see `lanfear.classify.classify_orbits()`. |
+| **diffusion_previous** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`diffusion_rate()`](#diffusion_rate) of each extended orbit at the integration length *before* its last extension (NaN for orbits never extended). Comparing it with the current rate tells drift that is falling with the window (a regular orbit) from drift that is not (chaos); see [`lanfear.classify.classify_orbits()`](classification.md#classify_orbits). |
 | **length_unit** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | HO-length -> physical-length conversion factor (the scale radius). A radius in HO units becomes physical when multiplied by this. |
 | **initial_radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) instantaneous radius of each orbit at integration start, i.e. the snapshot radius from the galaxy centre, in HO units. |
 | **source_file** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Path of the particle-data file the orbits were drawn from. |
@@ -74,7 +75,11 @@ to the Jacobi integral `E - Omega . L` (see [`lanfear.orbits`](#module-lanfear.o
 | **centring** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | The centring selector (see `ParticleSystem.recentre()`) used to recentre the particle system before integration. |
 | **binary_semimajor_axis** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Semimajor axis of the central SMBH binary (physical length units), set by [`analyse_family()`](#analyse_family) when the potential holds a bound two-BH binary; None otherwise. Drives [`binary_interacting`](#property-binary_interacting--ndarray). |
 | **binary_interaction_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An orbit is binary-interacting if its pericentre is below this many binary semimajor axes (default 1). May be changed after integration; [`binary_interacting`](#property-binary_interacting--ndarray) is recomputed on access. |
-| **pattern_speed** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) angular velocity of the figure the orbits were integrated in (physical units, velocity unit / length unit); all zero for a static potential. None for archives written before figure rotation was supported (which were all static). |
+| **pattern_speed** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) angular velocity of the figure the orbits were integrated in (physical units, velocity unit / length unit); all zero for a static potential (None also means static). |
+| **orientation** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | How the axis signs were fixed before integration (`lanfear.ParticleSystem.orientation`): `"pattern"` or `"spin"` (+z along the pattern speed or the net spin, +x along the net `L_x`), or None (arbitrary signs). It sets what a positive circulation sense means. |
+| **pattern_speed_sigma** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) 1-sigma uncertainty of each component of `pattern_speed` (same units), inherited from the potential (`lanfear.ParticleSystem.pattern_speed_sigma`). `None` when the pattern speed was not estimated (given explicitly, or static by choice). |
+| **system_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Reference size of the integrated system (HO units): the 99.9th percentile of the orbits’ initial radii, recorded by [`analyse_family()`](#analyse_family). Drives [`runaway`](#property-runaway--ndarray); if None (results not built by [`analyse_family()`](#analyse_family)) it is computed from `initial_radius` on access. |
+| **runaway_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An orbit is a runaway if its maximum radius exceeds this many times the larger of its initial radius and `system_radius` (default 10). May be changed after integration; [`runaway`](#property-runaway--ndarray) is recomputed on access. |
 
 
 
@@ -94,6 +99,9 @@ Return the named summary column.
   **values** – (N,) values of that column.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+* **Raises:**
+  [**KeyError**](https://docs.python.org/3/builtins/exceptions.html#KeyError) – If these results have no such column (e.g. they were written by a
+      version of lanfear with another summary layout).
 
 
 #### *property* period_physical *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
@@ -148,6 +156,297 @@ downstream analysis with [`drop_binary_interacting()`](#drop_binary_interacting)
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
+#### *property* runaway *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+Boolean mask of orbits that run away from the system.
+
+An orbit is flagged when its maximum radius (`r_max`) exceeds
+`runaway_factor` times the larger of its initial radius and
+`system_radius`, i.e. it leaves the region the potential was
+fitted to and does not come back within the integration. Such orbits
+are unbound in the (possibly rotating) potential – typically stars
+near or beyond corotation in a figure whose velocities were not drawn
+for that rotation – so their family label is meaningless. The
+classifiers drop them by default (their `drop_runaways` option);
+[`drop_runaways()`](#drop_runaways) removes them from the results themselves.
+
+* **Returns:**
+  **mask** – (N,) True where the orbit runs away.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* body_periods_integrated *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+Number of body-frame periods each orbit was integrated for.
+
+`t_total / body_period`. For a rotating figure, the window is
+lengthened (see [`analyse_family()`](#analyse_family)’s `max_body_period_factor`) so
+this is at least `n_periods / sqrt(2)`, unless the orbit is so close
+to corotation that the lengthening hit its cap; such orbits are
+under-resolved in the co-rotating frame, and their frequencies (and so
+labels) are the least reliable. Equal to the inertial periods
+integrated for a static potential.
+
+* **Returns:**
+  **cycles** – (N,) body-frame periods covered; 0 at exact corotation (infinite
+  body-frame period), NaN for failed orbits.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### *property* pattern_speed_ho *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+The pattern speed in HO units (rad / HO time).
+
+* **Returns:**
+  **omega** – (3,) angular velocity in the units of `fundamentals`; all
+  zero for a static potential (or when `pattern_speed` is None).
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### pattern_axis
+
+`pattern_axis(max_tilt_deg=5.0)`
+
+The principal axis the figure rotates about, and its signed rate.
+
+The exact frame conversions ([`azimuthal_frequency()`](#azimuthal_frequency),
+[`azimuth_net()`](#azimuth_net)) hold for rotation about one body axis. The pattern
+speed of an aligned system lies along a principal axis up to the
+alignment noise (a fraction of a degree), which is ignored.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **max_tilt_deg** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Largest accepted angle between the pattern speed and its nearest principal axis (default 5 degrees). |
+
+* **Returns:**
+  **axis** – `(a, omega_a)`: the axis index (0=x, 1=y, 2=z) and the signed
+  pattern speed about it (HO units); None for a static potential.
+* **Return type:**
+  [tuple](https://docs.python.org/3/builtins/stdtypes.html#tuple) of ([int](https://docs.python.org/3/builtins/functions.html#int), [float](https://docs.python.org/3/builtins/functions.html#float)) or None
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the pattern speed is tilted from every principal axis by more
+      than `max_tilt_deg`.
+
+
+#### *property* frequency_resolution *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
+
+Frequency resolution `2 pi / t_total` of each orbit’s window (HO).
+
+A frequency below about this cannot be told from zero: it completes
+less than one cycle in the window. Windows lengthened for a rotating
+figure (or extended for diffusion) have a finer resolution.
+
+* **Returns:**
+  **resolution** – (N,) angular frequency, HO units; NaN for failed orbits.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### resolved
+
+`resolved(frequency, k=1.0)`
+
+Whether frequencies complete at least `k` cycles in each window.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **frequency** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) | (N,) or (N, m) angular frequencies (HO units, any sign), one row per orbit; e.g. [`azimuthal_frequency()`](#azimuthal_frequency) or the `radial_frequency` column. |
+| **k** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Minimum number of cycles in the window (default 1; e.g. 3 for a frequency used to identify resonances). |
+
+* **Returns:**
+  **mask** – Same shape as `frequency`; True where
+  `|frequency| >= k * frequency_resolution`. False for NaN
+  frequencies and failed orbits.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### azimuth_net
+
+`azimuth_net(frame='body')`
+
+Signed angle swept about each principal axis over the window.
+
+The `phi_x_net`/`phi_y_net`/`phi_z_net` summary columns (body
+frame). In the inertial frame the angle about the pattern-speed axis
+grows by exactly `Omega_p t_total`; about the other two axes it is not
+defined (the axes themselves turn), so those are NaN.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **frame** | *{"body"* *,*  *"inertial"}* *,* *optional* | Frame of the angle (identical for a static potential). |
+
+* **Returns:**
+  **phi** – (N, 3) swept angle (rad); NaN for failed orbits.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### winding_circulation
+
+How steadily each orbit winds about each principal axis.
+
+`|phi_net| / phi_range` per axis (body frame): the swept angle over
+the spread of the unwrapped angle. An orbit that circulates about an
+axis winds monotonically, so the two are equal and the ratio is 1; a box
+or a librating orbit swings back and forth, so its net angle is a small
+fraction of the spread. Unlike the angular-momentum circulation it does
+not depend on how fast the orbit circulates, so a tube that the frame
+slows to a crawl near corotation still reads ~1 as long as it keeps
+going round. Close passages of the axis (boxes) can alias the
+unwrapping, which only adds noise to an already small ratio.
+
+In a tumbling figure a box also *precesses* steadily (Coriolis), and
+over many periods that precession is a monotonic winding too, so a
+precessing box can read close to 1 while passing the centre on every
+radial oscillation. Its winding is slow compared with its radial motion
+(`|azimuthal_frequency| / radial_frequency` ~0.1, against ~0.5–1 for
+a tube) and it has no hole ([`hole_fraction()`](#hole_fraction)); use those to tell
+the two apart.
+
+* **Returns:**
+  **circulation** – (N, 3) ratio in [0, 1]; NaN for failed orbits or no angular motion.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### hole_fraction
+
+Minimum distance from each principal axis, relative to the orbit size.
+
+`rho_a_min / r_mean` per axis (`rho_*_min` columns, body frame). A
+tube keeps clear of the axis it circulates about (a large hole); a box
+passes close to the centre, so all three are small. Holes alone do not
+identify tubes (resonant boxlets such as bananas avoid the centre too),
+but together with [`winding_circulation()`](#winding_circulation) they separate a tube from
+a box that precesses steadily in a tumbling figure.
+
+* **Returns:**
+  **fraction** – (N, 3) hole size in units of the mean radius; NaN for failed
+  orbits.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### spectral_asymmetry
+
+Amplitude asymmetry of each planar spectrum (diagnostic only).
+
+`(A+ - A-) / (A+ + A-)` with `A+`/`A-` the strongest positive-
+and negative-frequency lines of `planar_lines`. It is ~0 for a box
+(mirror-symmetric lines), but for a loop it measures the axis ratio of
+the loop rather than circulation, and the sidebands of a long-axis tube
+can dominate its circulation line, so it is *not* a circulation
+criterion; see [`winding_circulation()`](#winding_circulation).
+
+* **Returns:**
+  **asymmetry** – (N, 3) values in [-1, 1]; NaN without planar lines of either sign.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### azimuthal_frequency
+
+`azimuthal_frequency(frame='body', k=1.0)`
+
+Signed circulation (azimuthal) frequency about each principal axis.
+
+The planar line (`planar_lines`) closest to the winding rate
+`phi_net / t_total` ([`azimuth_net()`](#azimuth_net)). The winding rate locates
+the circulation line to within about half the frequency resolution;
+the line then gives its NAFF-refined value. Looking near the winding
+rate, rather than taking the strongest line, matters for long-axis
+tubes, whose planar spectra have sidebands stronger than the
+circulation line. Where no line lies within `k` frequency
+resolutions of the winding rate (boxes, librating orbits, slowly
+circulating orbits), the winding rate itself is returned.
+
+For a rotating figure the inertial-frame frequency about the
+pattern-speed axis is the body-frame one plus the signed pattern
+speed, exactly (the planar signal only gains the phase
+`exp(i Omega_p t)`); about the other two axes it is not defined.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **frame** | *{"body"* *,*  *"inertial"}* *,* *optional* | Frame of the frequency (identical for a static potential). |
+| **k** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Search radius around the winding rate, in frequency resolutions. |
+
+* **Returns:**
+  **frequency** – (N, 3) signed angular frequency (HO units; positive for winding in
+  the sense of positive `L` about the axis); NaN for failed orbits
+  and, in the inertial frame of a rotating figure, about the two axes
+  other than the pattern-speed axis.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### pattern_speed_ratio
+
+`pattern_speed_ratio(min_circulation=0.5)`
+
+Per-orbit ratio of the pattern speed to the orbit’s own rotation.
+
+`epsilon = |Omega_p| / |Omega_phi|` with `Omega_phi` the
+inertial-frame azimuthal frequency about the pattern-speed axis
+([`azimuthal_frequency()`](#azimuthal_frequency)). It measures how strongly the figure’s
+rotation perturbs the orbit: ~0 for an orbit circulating much faster
+than the pattern, ~1 at corotation, large for an orbit the pattern
+outruns, and infinite for one locked to the inertial frame
+([`pattern_locked()`](#pattern_locked)). It is undefined for orbits that do not
+circulate about that axis in the body frame (boxes, and loops about
+another axis).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **min_circulation** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Orbits whose [`winding_circulation()`](#winding_circulation) about the pattern-speed axis is below this get NaN (default 0.5). |
+
+* **Returns:**
+  **ratio** – (N,) `epsilon`; all zero for a static potential, NaN for failed
+  and non-circulating orbits.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### pattern_locked
+
+`pattern_locked(tol=0.001)`
+
+Boolean mask of orbits that barely move in the inertial frame.
+
+In a rotating figure, an orbit much slower than the pattern (near or
+beyond corotation, or running away) hardly turns in the inertial
+frame, so in the co-rotating frame it just rotates backwards at
+`-Omega_p`: its x and y share the frequency `|Omega_p|`, which is
+the frame rotation, not a property of the orbit. It is flagged when its
+inertial azimuthal frequency about the pattern-speed axis
+([`azimuthal_frequency()`](#azimuthal_frequency)) is below `tol` times `|Omega_p|`.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Locking tolerance, as a fraction of `\|Omega_p\|` (default 1e-3, in the gap between locked and unlocked orbits found on rotating test models). |
+
+* **Returns:**
+  **mask** – (N,) True where the orbit is pattern-locked; all False for a static
+  potential.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
 #### select
 
 `select(mask)`
@@ -174,6 +473,18 @@ Return these results without the binary-interacting orbits.
 * **Returns:**
   **results** – A new OrbitResults excluding every orbit flagged by
   [`binary_interacting`](#property-binary_interacting--ndarray) (all orbits if no binary was recorded).
+* **Return type:**
+  [OrbitResults](#class-orbitresults)
+
+
+#### drop_runaways
+
+Return these results without the runaway orbits.
+
+* **Returns:**
+  **results** – A new OrbitResults excluding every orbit flagged by
+  [`runaway`](#property-runaway--ndarray). The system radius is fixed to the value used for
+  the flag, so the remaining orbits stay unflagged.
 * **Return type:**
   [OrbitResults](#class-orbitresults)
 
@@ -212,7 +523,16 @@ Flatten the results into a `name -> array` dictionary.
   `"freq_x"`/`"freq_y"`/`"freq_z"` and
   `"diffusion_x"`/`"diffusion_y"`/`"diffusion_z"`, and (when
   present) `"n_periods_used"` and `"diffusion_previous"`, and
-  `"binary_interacting"` (see [`binary_interacting`](#property-binary_interacting--ndarray)).
+  `"binary_interacting"` (see [`binary_interacting`](#property-binary_interacting--ndarray)),
+  `"runaway"` (see [`runaway`](#property-runaway--ndarray)) and
+  `"body_periods_integrated"` (see
+  [`body_periods_integrated`](#property-body_periods_integrated--ndarray)),
+  `"planar_freq_x"`/`"planar_freq_y"`/`"planar_freq_z"`
+  (leading planar lines), `"winding_circulation_*"` and
+  `"azimuthal_frequency_*"` (body frame; see
+  [`winding_circulation()`](#winding_circulation) and [`azimuthal_frequency()`](#azimuthal_frequency)), and
+  `"pattern_speed_ratio"` and `"pattern_locked"` (default
+  arguments).
 * **Return type:**
   [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
@@ -235,10 +555,13 @@ file (`source_file`), the SCF truncation orders
 (`particle_type`), the centring method (`centring`),
 the SMBH binary’s semimajor axis and interaction factor
 (`binary_semimajor_axis`/`binary_interaction_factor`), and
-the figure’s pattern speed (`pattern_speed`).
+the figure’s pattern speed and its uncertainty (`pattern_speed`/
+`pattern_speed_sigma`), and the runaway
+criterion (`system_radius`/`runaway_factor`).
 
 The archive is *uncompressed*, and the large per-orbit float arrays
-(`summary`, `fundamentals`, `lines`, `diffusion`, `initial_radius`) are
+(`summary`, `fundamentals`, `lines`, `diffusion`,
+`planar_lines`, `initial_radius`) are
 narrowed to float32: this data barely compresses (it is float64
 mantissas), so DEFLATE was paying full CPU cost on both save and load
 for close to no size benefit, while narrowing the dtype shrinks the
@@ -274,8 +597,7 @@ Reconstruct an [`OrbitResults`](#class-orbitresults) saved by [`save()`](#save).
 * **Return type:**
   [OrbitResults](#class-orbitresults)
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the file is not a lanfear `OrbitResults` archive, or lacks the
-      frequency data (`fundamentals`, `lines`, `diffusion`).
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the file is not a lanfear `OrbitResults` archive.
 
 
 #### classify
@@ -288,43 +610,47 @@ Classify these orbits into families.
 
 | Name | Type | Description |
 |---|---|---|
-| **\*\*kwargs** |  | Passed through to `lanfear.classify.classify_orbits()`. |
+| **\*\*kwargs** |  | Passed through to [`lanfear.classify.classify_orbits()`](classification.md#classify_orbits). |
 
 * **Returns:**
   **classification** – The per-orbit family labels and diagnostics.
 * **Return type:**
-  lanfear.classify.OrbitClassification
+  [lanfear.classify.OrbitClassification](classification.md#class-orbitclassification)
 
 
 #### classify_probabilistic
 
 `classify_probabilistic(**kwargs)`
 
-Posterior-probability classification of these orbits.
+Label probabilities of these orbits under their measurement errors.
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **\*\*kwargs** |  | Passed through to `lanfear.probabilistic_classify.classify_orbits_probabilistic()` (e.g. `model=` to reuse a previously fitted/saved `BayesianOrbitClassifier` instead of fitting one fresh). |
+| **\*\*kwargs** |  | Passed through to [`lanfear.probabilistic_classify.classify_orbits_probabilistic()`](probabilistic.md#classify_orbits_probabilistic) (e.g. `n_draws=`, or any [`classify_orbits()`](classification.md#classify_orbits) setting). |
 
 * **Returns:**
-  **classification** – Per-orbit MAP label, posterior probability and entropy.
+  **classification** – Per-orbit probabilities of every label scheme.
 * **Return type:**
   lanfear.ProbabilisticOrbitClassification
 
 
 ### analyse_states
 
-`analyse_states(scf, states, n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True, pattern_speed=None)`
+`analyse_states(scf, states, n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True, pattern_speed=None, max_body_period_factor=8)`
 
 Integrate and frequency-analyse HO-unit states, MPI-distributed.
 
 Integrates each orbit and extracts the leading `n_lines` spectral lines
-per axis (the frequency data that drives classification). With a non-zero
+per axis (the frequency data that drives classification), and as many
+signed lines of the planar signal about each axis. With a non-zero
 `pattern_speed` the potential rotates rigidly: orbits are integrated in
 the inertial frame and analysed in the co-rotating frame (see
-[`lanfear.orbits`](#module-lanfear.orbits)).
+[`lanfear.orbits`](#module-lanfear.orbits)). Under MPI the orbits are shuffled (with a fixed
+permutation) before being split across ranks, so spatially ordered input
+does not leave one rank with all the expensive orbits; the outputs are
+returned in the input order.
 
 **Parameters:**
 
@@ -341,20 +667,24 @@ the inertial frame and analysed in the co-rotating frame (see
 | **root** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Rank holding the inputs and receiving the result. |
 | **progress** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default), the C++ core prints `"<X>% of particles integrated"` every 10% of orbits. Under MPI only the `root` rank reports (on its own share of the orbits) to avoid interleaved output from every rank. |
 | **pattern_speed** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | (3,) angular velocity of the figure in HO units (rad / HO time); need only be valid on `root`. None (default) or zero for a static potential. |
+| **max_body_period_factor** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | For a rotating figure, each orbit’s window is lengthened by a power of two (at most this) so that it spans at least `n_periods / sqrt(2)` body-frame periods as well as `n_periods` inertial ones, with `n_samples` raised alike (see [`OrbitResults.body_periods_integrated`](#property-body_periods_integrated--ndarray)). 1 disables the lengthening. |
 
 * **Returns:**
   * **summary** (*numpy.ndarray or None*) – (N, len(SUMMARY_COLUMNS)) dynamics summary on `root`.
   * **fundamentals** (*numpy.ndarray or None*) – (N, 3) fundamental frequencies on `root`.
   * **lines** (*numpy.ndarray or None*) – (N, 3, n_lines, 2) leading spectral lines on `root`.
   * **diffusion** (*numpy.ndarray or None*) – (N, 3) Laskar frequency-diffusion rate per axis on `root` (see
-    `OrbitResults.diffusion`). All four are None on non-root ranks.
+    `OrbitResults.diffusion`).
+  * **planar_lines** (*numpy.ndarray or None*) – (N, 3, n_lines, 2) signed planar-signal lines on `root` (see
+    `OrbitResults.planar_lines`). All five are None on non-root
+    ranks.
 * **Return type:**
-  [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None]
+  [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None, [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | None]
 
 
 ### analyse_family
 
-`analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True, max_extensions=0, extension_factor=2.0, diffusion_threshold=0.1, diffusion_drop=0.5, binary_interaction_factor=1.0)`
+`analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True, max_extensions=0, extension_factor=2.0, diffusion_threshold=0.1, diffusion_drop=0.5, binary_interaction_factor=1.0, runaway_factor=10.0, max_body_period_factor=8)`
 
 Integrate and frequency-analyse every particle of the given family.
 
@@ -374,7 +704,7 @@ whereas a chaotic orbit’s does not. An orbit whose rate has not fallen below
 extended again; one that is still above the threshold but falling is
 extended further, up to `max_extensions` times. Orbits below the threshold
 are never re-integrated. The classification step
-(`lanfear.classify.classify_orbits()`) applies the same rule to label the
+([`lanfear.classify.classify_orbits()`](classification.md#classify_orbits)) applies the same rule to label the
 chaotic orbits irregular.
 
 If `potential` rotates (a non-zero `potential.pattern_speed`, inherited
@@ -391,6 +721,14 @@ recorded on the results, and every orbit whose pericentre comes within
 them from downstream analysis with
 [`OrbitResults.drop_binary_interacting()`](#drop_binary_interacting) or the classifiers’
 `drop_binary_interacting` option.
+
+Orbits that leave the system (maximum radius beyond `runaway_factor`
+times the larger of their initial radius and the system radius, see
+[`OrbitResults.runaway`](#property-runaway--ndarray)) are likewise kept but flagged, with a
+warning. The classifiers leave them out by default (their
+`drop_runaways` option), and [`OrbitResults.drop_runaways()`](#drop_runaways) removes
+them from the results. They are typically stars near or beyond corotation
+of a rotating figure.
 
 **Parameters:**
 
@@ -412,6 +750,8 @@ them from downstream analysis with
 | **diffusion_threshold** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Orbits with a diffusion rate ([`OrbitResults.diffusion_rate()`](#diffusion_rate)) above this are extended. Use the value you will classify with; see `scripts/choose_diffusion_threshold.py`. |
 | **diffusion_drop** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An extended orbit whose rate is at least this fraction of its previous rate is judged chaotic and not extended further. For a regular orbit the rate falls by roughly `extension_factor**-2` on extension, so this should sit well above that (0.5 for the default factor of 2). |
 | **binary_interaction_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Orbits with pericentre below this many binary semimajor axes are flagged as binary-interacting (default 1). Ignored without a bound binary. |
+| **runaway_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Orbits whose maximum radius exceeds this many times the larger of their initial radius and the system radius (99.9th percentile of the initial radii) are flagged as runaways (default 10). |
+| **max_body_period_factor** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | For a rotating figure, an orbit’s body-frame period `2 pi / \|Omega_c - \|Omega_p\|\|` (summary column `body_period`) exceeds its inertial period near corotation, where its co-rotating frequencies tend to zero and `n_periods` inertial periods would not resolve them. Each window is therefore lengthened by the power of two (at most this factor) nearest to `body_period / period`, so that it spans at least `n_periods / sqrt(2)` body-frame periods, with `n_samples` raised by the same factor so the sampling interval is unchanged. Orbits with `epsilon` below ~0.3 are not lengthened. Orbits that hit the cap are reported (see [`OrbitResults.body_periods_integrated`](#property-body_periods_integrated--ndarray)). 1 disables the lengthening; ignored for a static potential. |
 
 * **Returns:**
   **results** – Per-orbit results (with frequency data) on `root`; None on other ranks.
@@ -443,7 +783,10 @@ batch integrator) and keeps only that trajectory, in physical units.
 For a rotating potential (non-zero `potential.pattern_speed`) the orbit is
 integrated in the inertial frame but recorded in the co-rotating frame of
 the figure, where the potential is static; for a static potential the two
-frames coincide.
+frames coincide. As in [`analyse_family()`](#analyse_family), a rotating figure’s window
+near corotation is lengthened (by up to 8x, with the samples scaled alike)
+to span the requested number of body-frame periods, so the arrays may hold
+a multiple of `n_samples` samples.
 
 **Parameters:**
 

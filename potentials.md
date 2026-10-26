@@ -193,9 +193,8 @@ Validation-error-vs-truncation sweep (rebuilds the expansion).
 Rebuilds the SCF potential over a range of truncation orders and records
 the median SCF-vs-direct error, so convergence in `n_max` and `l_max`
 can be read off directly. `n_max` is swept at the largest `l_max` and
-vice versa. This is more expensive than
-`coefficient_power_spectrum()` (each point is a full build plus
-[`validate()`](#validate)), so use a modest grid (and/or a particle subsample).
+vice versa. Each point is a full build plus [`validate()`](#validate), so use a
+modest grid (and/or a particle subsample).
 
 **Parameters:**
 
@@ -274,7 +273,9 @@ Number of black holes attached to the potential.
 Angular velocity at which the figure rotates (physical units).
 
 Inherited from `particles.pattern_speed` by `from_particles` (see
-`lanfear.ParticleSystem.prepare()`), and may be reassigned: `None`
+`lanfear.ParticleSystem.prepare()`), together with its uncertainty
+`pattern_speed_sigma`, and may be reassigned (which clears the
+uncertainty): `None`
 or `"none"` makes the potential static, a number rotates it about z,
 and a (3,) vector sets the full angular velocity (velocity unit /
 length unit, e.g. km/s/kpc). Orbits are integrated in the inertial
@@ -577,7 +578,9 @@ Number of black holes attached to the potential.
 Angular velocity at which the figure rotates (physical units).
 
 Inherited from `particles.pattern_speed` by `from_particles` (see
-`lanfear.ParticleSystem.prepare()`), and may be reassigned: `None`
+`lanfear.ParticleSystem.prepare()`), together with its uncertainty
+`pattern_speed_sigma`, and may be reassigned (which clears the
+uncertainty): `None`
 or `"none"` makes the potential static, a number rotates it about z,
 and a (3,) vector sets the full angular velocity (velocity unit /
 length unit, e.g. km/s/kpc). Orbits are integrated in the inertial
@@ -1032,7 +1035,9 @@ Number of black holes attached to the potential.
 Angular velocity at which the figure rotates (physical units).
 
 Inherited from `particles.pattern_speed` by `from_particles` (see
-`lanfear.ParticleSystem.prepare()`), and may be reassigned: `None`
+`lanfear.ParticleSystem.prepare()`), together with its uncertainty
+`pattern_speed_sigma`, and may be reassigned (which clears the
+uncertainty): `None`
 or `"none"` makes the potential static, a number rotates it about z,
 and a (3,) vector sets the full angular velocity (velocity unit /
 length unit, e.g. km/s/kpc). Orbits are integrated in the inertial

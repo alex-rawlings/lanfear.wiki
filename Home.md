@@ -2,7 +2,7 @@
   <img src="https://github.com/alex-rawlings/lanfear/blob/main/logo/lanfear.png" alt="Logo" width="400">
 </p>
 
-LANFEAR is an orbit analysis software package for galaxy simulations: SCF/disc potentials, MPI-parallel orbit
+LANFEAR is an orbit analysis software package for both cosmological and isolated galaxy simulations: SCF/disc potentials, MPI-parallel orbit
 integration, frequency analysis, and both deterministic and probabilistic orbit classification.
 
 See the project [README](https://github.com/alex-rawlings/lanfear) for build instructions. Detailed API can be found in the sidebar.

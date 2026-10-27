@@ -49,7 +49,7 @@ and `mass`/`ids`/`species` have shape `(N,)`.
 
 #### *classmethod* from_gadget_hdf5
 
-`from_gadget_hdf5(filename, ids=None, chunk_size=4194304, periodic=None, cosmological=None)`
+`from_gadget_hdf5(filename, ids=None, chunk_size=4194304, periodic=None, cosmological=None, n_workers=1)`
 
 Load a Gadget-3/4 HDF5 snapshot, optionally only the given particle IDs.
 
@@ -76,6 +76,18 @@ from a snapshot of billions of particles (e.g. one halo of a
 cosmological box) needs memory for the selection plus one block, not
 the whole snapshot.
 
+With `n_workers > 1` the blocks are read concurrently by that many
+worker processes, each with its own read-only handle on the file, and
+reassembled in snapshot order, so the result is identical to a serial
+read. Threads would not help, as h5py serialises every HDF5 call. Each
+worker holds up to one block and up to `2 * n_workers` read blocks
+await assembly, so peak memory grows by about `3 * n_workers` blocks.
+The workers are spawned (they import lanfear afresh, about a second),
+so this pays off for large snapshots, especially on parallel or
+network file systems and with compressed datasets. It helps most with
+`ids`, when the workers send back only the selected rows; a full
+load also copies every particle from the workers to this process.
+
 For a periodic snapshot the positions are unwrapped across the box
 edges, so a system straddling an edge (e.g. a halo near the boundary of
 a cosmological box) comes out contiguous. Each axis is wrapped to
@@ -89,10 +101,11 @@ is converted to physical units like the positions.
 | Name | Type | Description |
 |---|---|---|
 | **filename** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | Path to the Gadget-3/4 HDF5 snapshot file. |
-| **ids** | *array_like* *,* *optional* | Particle IDs to load (any species; include the black holes’ IDs to centre on them). Duplicates are ignored and the particles keep their snapshot order. `None` (default) loads every particle. |
+| **ids** | *array_like* *,* *optional* | Particle IDs to load: values of the `ParticleIDs` datasets, not positions in the per-type arrays (which halo finders such as Caesar often store). Any species; include the black holes’ IDs to centre on them. Duplicates are ignored and the particles keep their snapshot order. `None` (default) loads every particle. |
 | **chunk_size** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Rows read per block (default `2**22`). |
 | **periodic** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Whether the snapshot is a periodic box, with side lengths from the header `BoxSize`. `None` (default) detects it from the `PERIODIC` option Gadget-4 records in the `Config` group. A snapshot without that group (e.g. Gadget-3) is taken to be periodic if it is cosmological and has a positive `BoxSize`. |
 | **cosmological** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Whether the snapshot comes from a comoving integration and needs converting to physical units. `None` (default) detects it from the `ComovingIntegrationOn` parameter Gadget-4 records in the `Parameters` group. A snapshot without that group (e.g. Gadget-3) is taken to be comoving if its header has `Redshift = 1 / Time - 1` and `Omega0 > 0`, as Gadget-2/3 write for comoving runs (`Redshift = 0` otherwise). The detected setting is logged at debug level; pass `True`/`False` to override it. |
+| **n_workers** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of processes reading blocks concurrently (default 1: read serially in this process). Capped at the number of blocks. |
 
 * **Returns:**
   **system** – All (selected) particle groups concatenated into a single system.
@@ -475,20 +488,18 @@ Estimate the figure’s pattern speed from a single snapshot.
 
 Uses every field particle, weighted by the smooth radial window
 `g(r) = exp(-r^2 / (2 R^2))` with `R = window_radius`, through the
-shape tensor
+shape tensor:
 
-> T = sum m r g(r) u u^T,   u = x / r,  r = 
-
-> ```
-> |x|
-> ```
-
-> .
+```default
+T = sum m r g(r) u u^T,   u = x / r,  r = |x|.
+```
 
 The snapshot gives both the tensor and its exact instantaneous rate of
-change,
+change:
 
-> dT/dt = sum m [(g + r g’) v_r u u^T + g (w u^T + u w^T)],
+```default
+dT/dt = sum m [(g + r g') v_r u u^T + g (w u^T + u w^T)],
+```
 
 with `v_r = u . v` and `w = v - u v_r`. Each particle contributes
 `m` times a velocity, bounded at both small and large radius. A

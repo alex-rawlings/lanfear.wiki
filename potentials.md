@@ -19,9 +19,8 @@ re-attached as one combined point mass at its centre of mass instead (see
 [`lanfear.binary`](#module-lanfear.binary) and the `binary_treatment` argument of
 [`Potential.from_particles()`](#classmethod-from_particles)).
 
-It also provides `validate()`, which compares the analytical SCF potential
-to the direct-summation potential of the simulation particles and reports the
-fractional agreement – the `< X%` check in the workflow.
+[`Potential.validate()`](#validate) compares the SCF potential with the
+direct-summation potential of the particles.
 
 
 ### *class* ValidationResult
@@ -709,26 +708,18 @@ Convert physical positions/velocities to HO integration states.
 Multi-species potential: an independently-fit basis per particle species,
 linearly superposed – e.g. a stellar disc embedded in a dark-matter halo.
 
-A single basis (the spheroidal SCF of `Potential`, or the disc
-basis of `DiscPotential`) fits one shape well. A galaxy built
-from physically distinct components – a flattened stellar disc inside a
-round-ish dark-matter halo, say – is not well represented by either alone.
-[`MultiComponentPotential`](#class-multicomponentpotential) instead fits each species its own basis and
-adds the results together: Poisson’s equation is linear, so the sum of the
-components’ physical potentials/accelerations is the exact potential/
-acceleration of the combined system.
+A single basis fits one shape well, but a galaxy made of distinct components
+(say a flattened disc inside a round halo) is not well fitted by either alone.
+[`MultiComponentPotential`](#class-multicomponentpotential) fits each species its own basis and adds the
+results, which is exact since Poisson’s equation is linear.
 
-## Unit bookkeeping
+## Units
 
-`Potential` and `DiscPotential` each work
-internally in their own Hernquist-Ostriker-style units: `G = (that
-component's field mass) = (that component's scale radius) = 1`. Two
-components built independently are therefore expressed on different physical
-scales and cannot simply be added. This class picks one shared composite unit
-system – length unit `L0` (default: the half-mass radius of every species
-combined) and mass unit `M0` (the combined field mass) – and rescales each
-component into it. For component `i` with its own scale radius `a_i` and
-field mass `M_i`:
+Each component works in its own HO units (`G` = its field mass = its scale
+radius = 1). This class uses one shared unit system, with length unit `L0`
+(by default the half-mass radius of all species) and mass unit `M0` (the
+combined field mass), and rescales each component `i` (scale radius `a_i`,
+field mass `M_i`) into it:
 
 > coord_scale_i = L0 / a_i
 > phi_weight_i  = (M_i / M0) \* coord_scale_i
@@ -739,9 +730,8 @@ so that, writing `x_h` for a composite-HO coordinate,
 > phi_h(x_h)   = sum_i phi_weight_i \* component_i.potential(x_h \* coord_scale_i)
 > accel_h(x_h) = sum_i acc_weight_i \* component_i.acceleration(x_h \* coord_scale_i)
 
-reproduce the composite-HO-normalised sum of the components’ physical fields
-(see `include/lanfear/composite_potential.hpp` for the same derivation on
-the C++ side, where the weighted sum is actually evaluated).
+give the summed field in the shared units. The sum itself is evaluated in C++
+(`include/lanfear/composite_potential.hpp`).
 
 
 ### *class* ComponentSpec
@@ -850,14 +840,8 @@ Linear superposition of an independently-fit potential per species.
 
 Build with [`from_particles()`](#classmethod-from_particles-2), giving one [`ComponentSpec`](#class-componentspec) (see
 [`scf_component()`](#scf_component)/[`disc_component()`](#disc_component)) per particle species present
-in the snapshot – there is no default potential type, since silently
-guessing wrong (e.g. treating a disc as spherical) would produce a bad fit
-without warning. The result interfaces with the rest of lanfear exactly
-like a single-component potential ([`core`](#property-core-2), [`to_ho_state()`](#to_ho_state-2),
-[`potential()`](#potential-2)/[`acceleration()`](#acceleration-2), orbit integration/analysis,
-[`validate()`](#validate-2), [`plot_potential_plane()`](#plot_potential_plane-2)), since Poisson’s equation
-is linear and the composite is just the (unit-reconciled) sum of the
-components – see the module docstring for the unit bookkeeping.
+in the snapshot; there is no default type. The result works like any
+single-component potential throughout lanfear.
 
 ### Example
 
@@ -1170,23 +1154,18 @@ represented in the analytical potential depends on how compact it is compared
 with its sphere of influence:
 
 * A binary with semimajor axis `a` smaller than its influence radius
-  `r_infl` (a bound, and typically hard, binary) orbits on a timescale much
-  shorter than any field orbit that stays outside it. To such orbits it acts
-  like a single point mass `M_1 + M_2` at its centre of mass, which is the
-  most robust *static* representation: freezing the two BHs at their snapshot
-  positions instead imposes a two-centre field no star ever experiences, and
-  makes the result depend on the orbital phase at the snapshot.
-* A wide or unbound pair (`a >= r_infl`) is not yet a binary in that sense,
-  and the two BHs are kept as separate softened point masses.
+  `r_infl` orbits much faster than any field orbit outside it, which sees a
+  single point mass `M_1 + M_2` at the centre of mass. That is the best
+  static representation: freezing the two BHs in place would give a
+  two-centre field no star experiences.
+* A wide or unbound pair (`a >= r_infl`) is kept as two softened point
+  masses.
 
-The choice is made by [`resolve_binary_treatment()`](#resolve_binary_treatment) and applied when a
-potential attaches its black holes (the `binary_treatment` argument of
-`from_particles`). The binary’s semimajor axis is also what
-`lanfear.analyse_family()` uses to flag *binary-interacting* orbits: those
-whose pericentre reaches the binary (see
-`lanfear.OrbitResults.binary_interacting`). No static potential can
-represent such an orbit – in reality it is scattered (slingshot) by the binary
-– so its classification is not trustworthy.
+The choice is made by [`resolve_binary_treatment()`](#resolve_binary_treatment) (the
+`binary_treatment` argument of `from_particles`). The semimajor axis is
+also used to flag orbits whose pericentre reaches the binary
+(`lanfear.OrbitResults.binary_interacting`), whose labels are not
+trustworthy.
 
 
 ### check_binary_treatment

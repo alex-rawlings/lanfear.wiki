@@ -29,20 +29,20 @@ families](). Every method that takes a `scheme` argument works on any label:
 `lanfear.classify.FAMILY_TABLE`. The first rule that matches an orbit
 names its family, and an orbit no rule matches is `"other"`:
 
-| Family                                                             | Rule                                                                                        |
-|--------------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| `unclassified`                                                     | The integration failed.                                                                     |
-| `irregular`                                                        | Regularity `irregular` or `diffusing`, whatever the shape.                                  |
-| `pattern_locked`                                                   | Sense `locked`: barely moves in the inertial frame.                                         |
-| `corotation_trapped`                                               | Librating at corotation, i.e. around the Lagrange points L4/L5.                             |
-| `x1`, `x2`, `x4`, `olr`, `ultraharmonic`                           | The pattern resonance of that name.                                                         |
-| `banana`, `fish`, `pretzel`, `planar_boxlet`,<br/>`spatial_boxlet` | A resonant box of that type.                                                                |
-| `librating`                                                        | Avoids the pattern-speed axis without going round it.                                       |
-| `pibox`                                                            | Any other box.                                                                              |
-| `prograde_<shape>`, `retrograde_<shape>`                           | A tube or rosette with that sense, e.g.<br/>`prograde_short_axis_tube`.                     |
-| `no_sense_<shape>`                                                 | A tube or rosette without a sense (its azimuthal frequency is zero or<br/>undefined; rare). |
+| Family                                                             | Rule                                                                                               |
+|--------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
+| `unclassified`                                                     | The integration failed.                                                                            |
+| `irregular`                                                        | Regularity `irregular` or `diffusing`, whatever the shape.                                         |
+| `pattern_locked`                                                   | Sense `locked`: barely moves in the inertial frame.                                                |
+| `corotation_trapped`                                               | Librating at corotation, i.e. around the Lagrange points L4/L5.                                    |
+| `x1`, `x2`, `x4`, `olr`, `ultraharmonic`                           | The pattern resonance of that name.                                                                |
+| `banana`, `fish`, `pretzel`, `planar_boxlet`,<br/>`spatial_boxlet` | A resonant box of that type.                                                                       |
+| `librating`                                                        | Avoids the pattern-speed axis without going round it.                                              |
+| `pibox`                                                            | Any other box.                                                                                     |
+| `prograde_<shape>`, `retrograde_<shape>`                           | A loop (tube or rosette) with that sense, e.g.<br/>`prograde_short_axis_tube`.                     |
+| `no_sense_<shape>`                                                 | A loop (tube or rosette) without a sense (its azimuthal frequency is zero or<br/>undefined; rare). |
 
-Families that only exist in rotating figures come before the boxes and tubes,
+Families that only exist in rotating figures come before the boxes and loops,
 so an x1 orbit is `x1` whatever its shape. A custom table adds a family
 without new classification logic: prepend a `lanfear.FamilyRule` to
 `lf.FAMILY_TABLE` and pass it as `res.classify(family_table=...)` (example
@@ -51,14 +51,14 @@ in [Usage](usage.md)).
 ## Condensing families
 
 `cls.condense()` groups the families into coarser ones. Each family sits in
-a hierarchy (`lanfear.classify.FAMILY_HIERARCHY`), and the tube, box and
-pattern groups can each be opened up to their own level:
-`cls.condense(tube_level=..., box_level=..., pattern_level=...)`, with 0 the
+a hierarchy (`lanfear.classify.FAMILY_HIERARCHY`), and the loop (tubes and
+rosettes), box and pattern groups can each be opened up to their own level:
+`cls.condense(loop_level=..., box_level=..., pattern_level=...)`, with 0 the
 coarsest (the default) and `"full"` the families themselves.
 
 ```text
 level:        0           1                        2                       3
-tube_level    tube ------ short_axis_tube -------- short_axis_tube ------- prograde_short_axis_tube
+loop_level    loop ------ short_axis_tube -------- short_axis_tube ------- prograde_short_axis_tube
                |                                                        \- retrograde_short_axis_tube
                |                                                        \- no_sense_short_axis_tube
                |--------- long_axis_tube --------- inner_long_axis_tube -- prograde_/retrograde_/no_sense_
@@ -74,11 +74,11 @@ pattern_level pattern --- x1, x2, x4, olr, ultraharmonic,
 ```
 
 `long_axis_tube` (the inner and outer long-axis tubes together), `boxlet`,
-`box`, `tube` and `pattern` exist only as condensed labels. A tube’s
+`box`, `loop` and `pattern` exist only as condensed labels. A loop’s
 level 2 differs from level 1 only for the long-axis tubes. The *pattern*
 group holds the families that exist only in a rotating figure, defined by the
 figure’s rotation rather than their shape (an x1 orbit is box-shaped, an x4 one
-a loop), so it is kept apart from the boxes and tubes. A family that the
+a loop), so it is kept apart from the boxes and loops. A family that the
 hierarchy does not list, from a custom family table, stays its own label at
 every level.
 
@@ -192,173 +192,104 @@ the calibrated thresholds and the details.
 
 ## API reference
 
-Orbit classification from integrated + frequency-analysed orbits.
+Orbit classification from integrated, frequency-analysed orbits.
 
-Following the standard picture (e.g. Carpintero & Aguilar 1998; Frigo et al.
-2021), orbits are assigned to families from three cheap, already-reduced
-per-orbit quantities:
+Following Carpintero & Aguilar (1998) and Frigo et al. (2021), orbits are
+assigned to families from a few per-orbit quantities:
 
-* **Angular-momentum circulation.** A tube (loop) orbit circulates about one
-  principal axis, so the corresponding component of angular momentum keeps its
-  sign: `circ_a = |<L_a>| / <|L_a|>` is near 1. A box circulates about none
-  (all `circ_a` small). The circulating axis names the tube: z -> short-axis
-  tube, x -> long-axis tube, y -> (unstable) intermediate-axis tube. Long-axis
-  tubes are *inner* or *outer* by the ratio of their long-axis to circulation
-  frequency, `|w_x| / sqrt(|w_y| |w_z|)` (below `inner_outer_ratio`: inner),
-  calibrated on the exact families of a triaxial perfect ellipsoid. Because
-  y-circulation is generically unstable, a candidate y-tube is corroborated
-  against an x:z frequency lock (Frigo/Carpintero & Aguilar’s own definition
-  of a y-tube) and, failing that, the boxlet resonance test below: either a
-  resonant box or an outright unconfirmed orbit can mimic persistent circ_y
-  over a finite window without being a real tube.
+* **Angular-momentum circulation.** A loop circulates about one principal
+  axis, so that component of its angular momentum keeps its sign:
+  `circ_a = |<L_a>| / <|L_a|>` is near 1. A box circulates about none. The
+  axis names the tube: z gives a short-axis tube, x a long-axis tube and y an
+  (unstable) intermediate-axis tube. Long-axis tubes are *inner* or *outer*
+  by the frequency ratio `|w_x| / sqrt(|w_y| |w_z|)`. A candidate y-tube
+  must also show an x:z frequency lock, or a boxlet resonance, since a
+  resonant box can mimic persistent `circ_y` over a finite window.
 * **Shape tensor.** Its smallest-to-largest eigenvalue ratio (`planarity`)
-  vanishes for a planar orbit in any orientation; it is reported as a
-  diagnostic, while rosettes are identified from the 1:1:1 frequency test.
+  is reported as a diagnostic; rosettes are found by the 1:1:1 frequency test.
 * **Fundamental frequencies.** A low-order commensurability
-  `n_x w_x + n_y w_y + n_z w_z ~ 0` among the axis fundamentals marks a
-  resonant box (boxlet). Requires frequency data (`analyse_family()`).
-  Boxlets are subdivided ([`BoxletType`](#class-boxlettype)): a two-axis resonance is
-  named by its in-plane frequency ratio (banana 1:2, fish 2:3, pretzel 3:4;
-  Miralda-Escudé & Schwarzschild 1989), with its plane and the axis it is
-  elongated along; a three-axis resonance is *spatial*; and an orbit with two
-  independent resonances is *closed* (a periodic orbit) rather than thin.
-  The default tolerance `1e-3` was chosen with a null test (frequency
-  triples with the axes shuffled independently between box orbits): at
-  `1e-2` about 30% of such random triples have an order <= 5
-  “resonance”, against ~3% at `1e-3`, where 70–95% of the boxlets found in
-  test models are genuine. Orders 6 and 7 are dominated by chance hits, so the
-  search stops at order 5, except for the named pretzel (order 7), which is
-  searched for explicitly.
+  `n_x w_x + n_y w_y + n_z w_z ~ 0` marks a resonant box (boxlet). Boxlets
+  are subdivided ([`BoxletType`](#class-boxlettype)): a two-axis resonance is named by its
+  in-plane frequency ratio (banana 1:2, fish 2:3, pretzel 3:4;
+  Miralda-Escudé & Schwarzschild 1989), a three-axis resonance is *spatial*,
+  and an orbit with two independent resonances is *closed* (periodic).
 * **Frequency diffusion.** An orbit whose leading frequencies drift by more
   than `diffusion_threshold` (Laskar) between the two halves of the
-  integration is labelled irregular (chaotic). If it was re-integrated for
-  longer, its drift must also fail to fall with the longer window.
+  integration is irregular.
 * **Number of base frequencies.** An orbit whose spectrum needs more than three
-  independent base frequencies is *irregular* (Frigo et al. 2021) – it is not
-  confined to a regular 3-torus and is a likely-chaotic candidate. This label
-  overrides the regular-family assignment and requires frequency data.
+  base frequencies is *irregular* (Frigo et al. 2021).
 
-The classification runs on the compact arrays in an `OrbitResults`, so it
-is trivially fast even for millions of orbits.
+The classification works on the compact arrays of an `OrbitResults`,
+so it is fast even for millions of orbits.
 
-For a rotating figure (a non-zero `OrbitResults.pattern_speed`), every
-one of these quantities – angular momentum, shape tensor, frequencies – is
-measured in the co-rotating frame of the figure, where the potential is static
-and each regular orbit is a steady torus (see [`lanfear.orbits`](orbits.md#module-lanfear.orbits)). The
-tests above are therefore applied unchanged, with resonances meaning
-resonances with the pattern. Three things matter from a static potential:
+In a rotating figure (non-zero `OrbitResults.pattern_speed`) everything
+is measured in the frame co-rotating with the figure, where the potential is
+static. Three things differ from a static figure:
 
-* **Precessing boxes.** In a tumbling figure a box precesses steadily about
-  the rotation axis, so it winds about that axis and its angular momentum
-  there keeps one sign most of the time. It still passes close to the centre,
-  so a loop about the pattern-speed axis also needs a hole about it
-  (`hole_thresh`, `OrbitResults.hole_fraction()`); the tumbling perfect
-  ellipsoids of [Choosing parameters and checking convergence](tuning.md) show both the hole and the high `circ_thresh`
-  are needed.
+* **Precessing boxes.** A box precesses about the rotation axis, so its
+  angular momentum about that axis keeps one sign most of the time. A loop
+  about that axis must therefore also leave a hole around it
+  (`hole_thresh`, `OrbitResults.hole_fraction()`).
 * **Rosettes** are tested on frame-corrected frequencies: for a loop about the
-  pattern-speed axis the two in-plane fundamentals are replaced by its
+  pattern-speed axis, the two in-plane fundamentals are replaced by its
   inertial azimuthal frequency (`OrbitResults.azimuthal_frequency()`).
 * **Pattern-locked orbits** (`OrbitResults.pattern_locked()`) barely move
-  in the inertial frame, so in the co-rotating frame their x and y share the
-  frequency `|Omega_p|`. That lock is the frame rotation, so such an orbit is
-  never labelled a rosette.
+  in the inertial frame. Their x:y lock comes from the frame rotation, so they
+  are never rosettes.
 
-The thresholds were calibrated against the exact families of equilibrium
-perfect ellipsoids, both static and tumbling about the short axis with
-corotation at 16, 8 and 4 half-mass radii (see [Choosing parameters and checking convergence](tuning.md)). In the slowly
-tumbling ones (16 and 8 half-mass radii) the families are as reliable as in a
-static figure (92–94% right; 96% of the regular orbits); with corotation at 4
-half-mass radii, or for orbits flagged
-[`near_corotation`](#property-near_corotation--ndarray), treat them with care. Fast,
-bar-like figures have been checked only against pinned orbits, not an exact
-reference.
+The thresholds are calibrated on perfect ellipsoids, static and tumbling (see
+[Choosing parameters and checking convergence](tuning.md)). Treat orbits flagged
+[`near_corotation`](#property-near_corotation--ndarray) with care.
 
-Every loop also gets a *sense* ([`OrbitSense`](#class-orbitsense)): prograde or
-retrograde about its circulation axis, from the sign of its azimuthal
-frequency (`OrbitResults.azimuthal_frequency()`), taken in the inertial
-frame about the pattern-speed axis. What “prograde” refers to is set by the
-axis signs, which `lanfear.ParticleSystem.orient_axes()` fixes so that +z
-points along the pattern speed (or, for a static figure, along the net spin)
-and +x along the net `L_x` (see `OrbitResults.orientation`). In a
-rotating figure, pattern-locked orbits are `LOCKED`, and non-loops that keep
-clear of the pattern-speed axis without going round it are `LIBRATING`
-(e.g. orbits trapped around the Lagrange points L4/L5 – or a resonant box
-that avoids the centre: librating alone is not corotation trapping).
+Every loop gets a *sense* ([`OrbitSense`](#class-orbitsense)), prograde or retrograde about
+its circulation axis, from the sign of its inertial azimuthal frequency. The
+axis signs are fixed by `lanfear.ParticleSystem.orient_axes()` (+z along
+the pattern speed or net spin, +x along the net `L_x`). In a rotating
+figure, pattern-locked orbits are `LOCKED`, and non-loops that avoid the
+pattern-speed axis without going round it are `LIBRATING`.
 
-In a rotating figure, orbits that go round the pattern-speed axis (loops about
-it, and librating orbits) also get a *pattern resonance*
-([`PatternResonance`](#class-patternresonance)), from the condition
-`l Omega_R + m Omega_phi,body = 0` between the radial frequency and the
-body-frame azimuthal frequency `Omega_phi,body = Omega_phi - Omega_p`,
-accepted within `pattern_tol` frequency resolutions:
+In a rotating figure, orbits that go round the pattern-speed axis also get a
+*pattern resonance* ([`PatternResonance`](#class-patternresonance)) from
+`l Omega_R + m Omega_phi,body = 0`, with
+`Omega_phi,body = Omega_phi - Omega_p`, accepted within `pattern_tol`
+frequency resolutions:
 
-* corotation (`Omega_phi,body = 0`), provided the pattern speed itself
-  completes `pattern_cycles` cycles in the window (otherwise corotation
-  cannot be told from no rotation, and the orbit is `UNRESOLVED`); a
-  librating orbit at corotation is trapped around L4/L5
-  ([`OrbitClassification.corotation_trapped`](#property-corotation_trapped--ndarray));
-* 2:1 (`Omega_R = 2 |Omega_phi,body|`): the families of closed loops of a
-  bar-like (m = 2) figure, whose radius oscillates twice per turn in the
-  co-rotating frame. Prograde in the body frame, they are `X1` (elongated
-  along the long axis, the bar-supporting family) or `X2` (across it);
-  retrograde, they are `X4` if also retrograde in the inertial frame and at
-  the outer Lindblad resonance (`OLR`) otherwise;
+* corotation (`Omega_phi,body = 0`), if the pattern completes
+  `pattern_cycles` cycles in the window; a librating orbit at corotation is
+  trapped around L4/L5 ([`OrbitClassification.corotation_trapped`](#property-corotation_trapped--ndarray));
+* 2:1 (`Omega_R = 2 |Omega_phi,body|`): `X1` (prograde in the body frame,
+  along the long axis) or `X2` (across it); if retrograde in the body frame,
+  `X4` when also retrograde inertially and `OLR` otherwise;
 * 4:1 ultraharmonic (`Omega_R = 4 |Omega_phi,body|`).
 
-Orbits whose radial or azimuthal frequency completes fewer than
-`pattern_cycles` cycles in the window are `UNRESOLVED` rather than guessed.
-On rotating test models the ratio `Omega_R / |Omega_phi,body|` has a sharp
-spike at exactly 2 (the trapped orbits) above a broad continuum, nearly all of
-it within half a frequency resolution.
+Orbits whose frequencies complete fewer than `pattern_cycles` cycles are
+`UNRESOLVED`.
 
-Separately from the family label, every orbit gets a *regularity*
-([`Regularity`](#class-regularity): regular, irregular by its spectrum, or diffusing) and
-two reliability flags: `OrbitClassification.unresolved` (a frequency one
-of its labels depends on completes too few cycles in the window) and, in a
-rotating figure, [`OrbitClassification.near_corotation`](#property-near_corotation--ndarray) (its own pattern
-speed ratio `epsilon = |Omega_p| / |Omega_phi|` lies in
-`corotation_band`, by default at or beyond corotation, `epsilon >= 0.5`,
-where the classification is least reliable).
+Each orbit also gets a *regularity* ([`Regularity`](#class-regularity)) and two reliability
+flags: `OrbitClassification.unresolved` (a frequency it depends on
+completes too few cycles) and [`OrbitClassification.near_corotation`](#property-near_corotation--ndarray).
 
-The separate labels are combined into one named *family* per orbit by an
-ordered rule table (`FAMILY_TABLE`, first match wins, `"other"` if no
-rule matches; `OrbitClassification.family`): e.g. `"x1"`,
-`"banana"`, `"prograde_short_axis_tube"` or `"corotation_trapped"`.
-Adding a family is a new [`FamilyRule`](#class-familyrule), not new classification logic.
-[`OrbitClassification.condense()`](#condense) groups the families into coarser ones
-(`FAMILY_HIERARCHY`): box, tube, pattern (rotating-figure families),
-irregular, with the tube, box and pattern groups each opened up to a chosen
-level, e.g. tubes by axis, or boxes split into pi-boxes and boxlet types.
-The original family label (`OrbitClassification.labels`,
-[`OrbitClass`](#class-orbitclass)) is derived from the shape, boxlet type and regularity, so
-existing code keeps working; most methods take a `scheme` argument to work on
-any of the labels instead (see [`OrbitClassification.view()`](#view)).
+The labels are combined into one named *family* per orbit by an ordered rule
+table (`FAMILY_TABLE`; first match wins, `"other"` if none matches),
+e.g. `"x1"`, `"banana"` or `"prograde_short_axis_tube"`.
+[`OrbitClassification.condense()`](#condense) groups the families into box, loop,
+pattern and irregular, each of the first three opened up to a chosen level
+(`FAMILY_HIERARCHY`). The single label `OrbitClassification.labels`
+([`OrbitClass`](#class-orbitclass)) comes from the shape, boxlet type and regularity; most
+methods take a `scheme` argument to use another label instead (see
+[`OrbitClassification.view()`](#view)). Every orbit also gets a geometric *shape*
+([`OrbitShape`](#class-orbitshape)), which ignores the boxlet split and the irregular
+override.
 
-Every aggregate over orbits (counts, binned fractions, histograms, Sankey
-transitions) can be **mass-weighted**: pass the
-`ParticleSystem` the orbits were drawn from as `particles`,
-and each orbit counts with the mass of the particle with its ID
-([`particle_weights()`](#particle_weights)) instead of once. Masses are not stored with the
-orbits, so the same classification can be weighted by any particle set that
-contains its IDs.
+Counts, fractions, histograms and Sankey transitions can be
+**mass-weighted** by passing the `ParticleSystem` the orbits
+came from as `particles` (see [`particle_weights()`](#particle_weights)).
 
-Besides the family label, every orbit gets a purely geometric *shape*
-([`OrbitShape`](#class-orbitshape): box, one of the tubes, or rosette), assigned before the
-irregular override and without the boxlet split, so a chaotic orbit keeps the
-shape it has over the integration window.
-
-Orbits that leave the system within the integration
-(`OrbitResults.runaway`, typically stars beyond corotation of a rotating
-figure) would get meaningless labels, so [`classify_orbits()`](#classify_orbits) leaves them out
-by default; the classification then covers fewer orbits than the results, and
-is matched to them by particle ID. `drop_runaways=False` keeps them (with a
-warning).
-
-Orbits whose pericentre reaches a central SMBH binary
-(`OrbitResults.binary_interacting`) are classified like any other by
-default; pass `drop_binary_interacting=True` to [`classify_orbits()`](#classify_orbits) to
-leave them out, since no static potential represents their scattering by the
-binary.
+By default [`classify_orbits()`](#classify_orbits) leaves out orbits that escape during the
+integration (`OrbitResults.runaway`); `drop_runaways=False` keeps
+them. Orbits that reach a central SMBH binary
+(`OrbitResults.binary_interacting`) are kept unless
+`drop_binary_interacting=True`.
 
 
 ### *class* OrbitClass
@@ -431,15 +362,11 @@ precedence when both apply. Either overrides the family label with
 
 Cut between inner and outer long-axis tubes from the population itself.
 
-Inner and outer long-axis tubes differ in `|w_x| / sqrt(|w_y| |w_z|)`:
-outer tubes sit at ~0.94–0.95 for every figure shape, inner tubes lower,
-by an amount that depends on the shape (~0.67 for a prolate to ~0.82 for a
-near-oblate perfect ellipsoid). The cut is placed by Otsu’s method (the
-split maximising the between-group variance) on the ratios of the
-population’s long-axis tubes; on four perfect ellipsoids it lands within
-~0.01 of the best possible cut in balanced accuracy. It is rejected when
-the population does not look like a mix of the two families (see the
-`_ADAPTIVE_*` acceptance constants).
+Outer long-axis tubes have `|w_x| / sqrt(|w_y| |w_z|)` near 0.95 for
+any figure shape; inner tubes sit lower, by a shape-dependent amount. The
+cut is placed by Otsu’s method (the split that maximises the between-group
+variance), and rejected if the population does not look like a mix of the
+two families.
 
 **Parameters:**
 
@@ -667,7 +594,7 @@ Draw one curve per class, with the bootstrap band if available.
 | Name | Type | Description |
 |---|---|---|
 | **ax** | *matplotlib.axes.Axes* *,* *optional* | Axes to draw into. A new figure and axes are created if omitted. |
-| **\*\*kwargs** |  | Passed through to `ax.plot` for every class. Colours and line styles default to `DEFAULT_PALETTE` and `DEFAULT_LINESTYLE` (sense of the level-3 tube families); `color=...` or `ls=...` set one for every class. |
+| **\*\*kwargs** |  | Passed through to `ax.plot` for every class. Colours and line styles default to `DEFAULT_PALETTE` and `DEFAULT_LINESTYLE`; `color=...` or `ls=...` set one for every class. |
 
 * **Returns:**
   **ax** – The axes the curves were drawn on.
@@ -694,13 +621,13 @@ Result of [`classify_orbits()`](#classify_orbits) (all arrays indexed like the o
 | **resonance** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) primitive resonance vector (all zero if none found). |
 | **resonance_order** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) L1 order `\|n\|_1` of the resonance (0 if none found). |
 | **class_names** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Mapping from integer label to name, used by [`names`](#property-names--ndarray) and [`counts()`](#counts-1). Defaults to the detailed `CLASS_NAMES`; a condensed result (from [`condense()`](#condense)) carries the condensed family names. |
-| **radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) characteristic radius of each orbit, in *physical* length units. This is the instantaneous snapshot radius (the orbit’s radius at integration start, measured from the galaxy centre) and is the default binning radius for [`plot_class_fractions()`](#plot_class_fractions). Recorded by [`classify_orbits()`](#classify_orbits); `None` when no radius is available. |
-| **radius_orbit_averaged** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) time-averaged radius `r_mean` of each orbit, in *physical* length units. Pass `quantity="radius_orbit_averaged"` to [`plot_class_fractions()`](#plot_class_fractions) to bin on the orbit-averaged radius instead of the snapshot radius. Recorded by [`classify_orbits()`](#classify_orbits); `None` when not available. |
-| **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) particle ID of each orbit, recorded by [`classify_orbits()`](#classify_orbits) and used by [`compare()`](#compare) to match particles between two classifications. `None` when not available. |
-| **fundamentals** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N, 3) signed fundamental frequency per axis, recorded by [`classify_orbits()`](#classify_orbits) when frequency data is available and used by [`plot_frequency_map()`](#plot_frequency_map). `None` when not available. |
-| **quantities** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Extra per-orbit quantities to bin on in [`fractions_by()`](#fractions_by), mapping a name to an (N,) array in *physical* units. [`classify_orbits()`](#classify_orbits) records `"energy"` (initial specific energy; the Jacobi integral for a rotating figure) and `"angular_momentum"` (`sqrt(sum_a <\|L_a\|>**2)`, the norm of the time-averaged absolute components – a lower bound on the mean `\|L\|` that, unlike `\|<L>\|`, does not vanish for boxes). `radius` and `radius_orbit_averaged` are always available by those names. |
-| **shape** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`OrbitShape`](#class-orbitshape) values: the geometric shape of each orbit (box, tube type or rosette), assigned before the irregular override and without the boxlet split. Recorded by [`classify_orbits()`](#classify_orbits); unaffected by [`condense()`](#condense). |
-| **boxlet_type** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`BoxletType`](#class-boxlettype) of each boxlet (`NONE` otherwise), from its resonance vector. Like `shape` it is assigned before the irregular override, so a chaotic orbit that sits on a resonance keeps its type; combine with `labels` to select regular boxlets only. |
+| **radius** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) snapshot radius of each orbit from the galaxy centre, in physical units; the default binning radius of [`plot_class_fractions()`](#plot_class_fractions). |
+| **radius_orbit_averaged** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) time-averaged radius of each orbit, in physical units. |
+| **ids** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) particle IDs, used by [`compare()`](#compare) to match orbits. |
+| **fundamentals** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N, 3) signed fundamental frequency per axis, used by [`plot_frequency_map()`](#plot_frequency_map). |
+| **quantities** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Extra per-orbit quantities to bin on in [`fractions_by()`](#fractions_by), mapping a name to an (N,) array in physical units. [`classify_orbits()`](#classify_orbits) records `"energy"` (the Jacobi integral in a rotating figure) and `"angular_momentum"` (`sqrt(sum_a <\|L_a\|>**2)`, which unlike `\|<L>\|` does not vanish for boxes). `radius` and `radius_orbit_averaged` are always available. |
+| **shape** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`OrbitShape`](#class-orbitshape) values: the geometric shape of each orbit, ignoring the boxlet split and the irregular override. |
+| **boxlet_type** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) [`BoxletType`](#class-boxlettype) of each boxlet (`NONE` otherwise), from its resonance vector. Like `shape`, it ignores the irregular override. |
 | **boxlet_plane** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) axis perpendicular to the plane of a two-axis resonance (2 for an x-y boxlet); -1 for spatial boxlets and non-boxlets. |
 | **boxlet_elongation** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) axis the boxlet is elongated along (its lowest-frequency resonant axis); -1 for non-boxlets. |
 | **boxlet_closed** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) True for boxlets with a second, independent resonance (`second_resonance`): a closed (periodic) orbit rather than a thin one. |
@@ -717,7 +644,7 @@ Result of [`classify_orbits()`](#classify_orbits) (all arrays indexed like the o
 | **inner_outer_adaptive** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Whether that cut was placed adaptively from the population. |
 | **family** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) family index from the family table (see [`assign_families()`](#assign_families)). |
 | **family_names** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Family index -> name for `family`. |
-| **condensed_levels** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | On a result of [`condense()`](#condense), the level each group was condensed to (`{"tube": ..., "box": ..., "pattern": ...}`); None otherwise. |
+| **condensed_levels** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | On a result of [`condense()`](#condense), the level each group was condensed to (`{"loop": ..., "box": ..., "pattern": ...}`); None otherwise. |
 
 
 
@@ -885,7 +812,7 @@ Per-orbit class name strings.
 
 * **Returns:**
   **names** – (N,) lower-case family names (e.g. `"short_axis_tube"`, or
-  `"tube"`/`"box"` for a condensed result).
+  `"loop"`/`"box"` for a condensed result).
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
@@ -920,7 +847,7 @@ Boolean mask selecting orbits of a given family or boxlet type.
 
 | Name | Type | Description |
 |---|---|---|
-| **cls** | [*OrbitClass*](#class-orbitclass) *,* [*BoxletType*](#class-boxlettype) *,* [*int*](https://docs.python.org/3/builtins/functions.html#int) *or* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | The family to select (e.g. `OrbitClass.SHORT_AXIS_TUBE`, or a condensed family name such as `"tube"` on a condensed result, see [`condense()`](#condense)), a boxlet type (`BoxletType.BANANA`), or a name: a family name (`"boxlet"`), a boxlet type name (`"banana"`) or a detailed boxlet name (`"banana_xy"`, see [`boxlet_names`](#property-boxlet_names--ndarray)). |
+| **cls** | [*OrbitClass*](#class-orbitclass) *,* [*BoxletType*](#class-boxlettype) *,* [*int*](https://docs.python.org/3/builtins/functions.html#int) *or* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | The family to select (e.g. `OrbitClass.SHORT_AXIS_TUBE`, or a condensed family name such as `"loop"` on a condensed result, see [`condense()`](#condense)), a boxlet type (`BoxletType.BANANA`), or a name: a family name (`"boxlet"`), a boxlet type name (`"banana"`) or a detailed boxlet name (`"banana_xy"`, see [`boxlet_names`](#property-boxlet_names--ndarray)). |
 | **scheme** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Label scheme `cls` refers to (see [`view()`](#view)), e.g. `mask("x1", scheme="family")`. Default: the class labels (with the boxlet shortcuts above). |
 
 * **Returns:**
@@ -954,7 +881,7 @@ Particle IDs of the orbits belonging to a given family.
 
 #### condense
 
-`condense(tube_level=0, box_level=0, pattern_level=0)`
+`condense(loop_level=0, box_level=0, pattern_level=0)`
 
 Group the families into coarser ones, opening each group to a level.
 
@@ -962,8 +889,8 @@ Every family of `family` sits in a hierarchy
 (`FAMILY_HIERARCHY`); level 0 is the coarsest label of its group,
 the deepest level the family itself:
 
-* **tube** – 0: `tube`; 1: by axis, `short_axis_tube`,
-  `long_axis_tube` (inner and outer together),
+* **loop** (tubes and rosettes) – 0: `loop`; 1: by axis,
+  `short_axis_tube`, `long_axis_tube` (inner and outer together),
   `intermediate_axis_tube`, `rosette`; 2: the long-axis tubes split
   into `inner_long_axis_tube` and `outer_long_axis_tube`; 3: split
   by sense, e.g. `prograde_short_axis_tube`.
@@ -986,7 +913,7 @@ family table have the same names and can be compared
 
 | Name | Type | Description |
 |---|---|---|
-| **tube_level** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or*  *"full"* *,* *optional* | Level to open each group to (default 0, the coarsest); `"full"` for its deepest level (3, 2 and 1). |
+| **loop_level** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or*  *"full"* *,* *optional* | Level to open each group to (default 0, the coarsest); `"full"` for its deepest level (3, 2 and 1). |
 | **box_level** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or*  *"full"* *,* *optional* | Level to open each group to (default 0, the coarsest); `"full"` for its deepest level (3, 2 and 1). |
 | **pattern_level** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or*  *"full"* *,* *optional* | Level to open each group to (default 0, the coarsest); `"full"` for its deepest level (3, 2 and 1). |
 
@@ -1014,7 +941,7 @@ Fraction of orbits in each class within bins of a per-orbit quantity.
 | **edges** | *array_like* | (n_bins + 1,) monotonically increasing bin edges, in the units of `quantity`. Orbits outside the edges are ignored. |
 | **quantity** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *or* *array_like* *,* *optional* | What to bin on: `"radius"` (snapshot radius, default), `"radius_orbit_averaged"`, `"energy"`, `"angular_momentum"` (see `quantities`), or an (N,) array of your own. |
 | **per_bin** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If `True` (default), fractions are the class composition within each bin; if `False`, each class count is divided by the total number of binned orbits. |
-| **n_bootstrap** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of bootstrap replicates used to estimate the uncertainty. `0` (default) skips it. Each replicate resamples the orbits with replacement; this is done exactly and cheaply by drawing the cell counts from a multinomial, so it is fast even for millions of orbits. It captures sampling noise from the finite number of orbits only, not systematic effects (e.g. integration length), and the interval collapses to zero width where a class is absent. |
+| **n_bootstrap** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Number of bootstrap replicates used to estimate the uncertainty. `0` (default) skips it. Each replicate resamples the orbits with replacement (drawn as multinomial cell counts, so it stays fast). It captures sampling noise only, not systematic effects. |
 | **confidence** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Central confidence level of the interval (default 0.68, ~1 sigma). |
 | **seed** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *or* [*numpy.random.Generator*](https://numpy.org/doc/stable/reference/random/generator.html#numpy.random.Generator) *,* *optional* | Seed for the bootstrap. |
 | **scheme** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Label scheme to compute fractions of (see [`view()`](#view)). |
@@ -1035,10 +962,8 @@ Fraction of orbits in each class within bins of a per-orbit quantity.
 
 Plot the relative frequency of each orbit class in bins.
 
-Orbits are binned by a per-orbit quantity (the characteristic radius by
-default), and the fraction of orbits belonging to each class is drawn as
-a curve against it (one line per class present). See
-[`fractions_by()`](#fractions_by) for the numbers behind the plot.
+One curve per class against a binned per-orbit quantity (the radius by
+default). See [`fractions_by()`](#fractions_by) for the numbers.
 
 **Parameters:**
 
@@ -1071,9 +996,7 @@ a curve against it (one line per class present). See
 
 Bar chart of the number of orbits in each class.
 
-Draws one bar per populated class, with the class name as a categorical
-x-axis label and the bar height the number of orbits (from
-[`counts()`](#counts-1)).
+One bar per populated class (see [`counts()`](#counts-1)).
 
 **Parameters:**
 
@@ -1097,10 +1020,8 @@ x-axis label and the bar height the number of orbits (from
 Frequency map: scatter of the fundamental-frequency ratios by class.
 
 Each orbit is plotted at `(|w_x| / |w_z|, |w_y| / |w_z|)` and coloured
-by its orbit class. In such a map regular families cluster and low-order
-resonances trace straight lines, so it is a compact visual summary of the
-orbital structure. Requires frequency data (the classification must come
-from `analyse_family()` / `analyse_states()`).
+by class. Regular families cluster and resonances trace straight lines.
+Requires frequency data.
 
 **Parameters:**
 
@@ -1130,23 +1051,15 @@ from `analyse_family()` / `analyse_states()`).
 
 Compare per-particle classifications across two or more snapshots.
 
-Particles are matched by their ID (`ids`), so only those present
-in *every* classification are compared; particles missing from any one
-snapshot are dropped. This is useful for tracking how orbit families
-change as a system evolves, either between two snapshots or across a
-whole sequence of them (e.g. to draw a multi-column
-[`ClassificationComparison.plot_sankey()`](#plot_sankey)).
-
-No temporal order is assumed: `self` is treated as the first stage
-and `other` (or each element of `other`, in order) as the
-subsequent stages, purely by convention – it is left to the caller to
-pass them in the order they should be compared.
+Particles are matched by ID (`ids`); only those present in
+every classification are compared. `self` is the first stage and
+`other` (in order) the following ones.
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **other** | [*OrbitClassification*](#class-orbitclassification) *or* *iterable* *of* [*OrbitClassification*](#class-orbitclassification) | The classification(s) to compare against. A single [`OrbitClassification`](#class-orbitclassification) compares two stages (as before); an iterable of them compares `self` followed by each item, in order, producing one stage per classification. |
+| **other** | [*OrbitClassification*](#class-orbitclassification) *or* *iterable* *of* [*OrbitClassification*](#class-orbitclassification) | The classification(s) to compare against. A single [`OrbitClassification`](#class-orbitclassification) gives two stages; an iterable gives one stage per item, after `self`. |
 | **scheme** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Label scheme to compare (see [`view()`](#view)), applied to every classification; default the class labels. |
 
 * **Returns:**
@@ -1161,14 +1074,9 @@ pass them in the order they should be compared.
 
 If the classifications’ axis signs were fixed differently
 (`orientation`), prograde and retrograde do not mean the same in
-all of them. A warning is then logged and, where the compared labels
-depend on the sense, every classification is condensed so that they no
-longer do ([`condense()`](#condense) with `tube_level` at most 2, which merges
-the prograde and retrograde tubes, and `pattern_level=0`, since the
-x1/x2 and x4/OLR resonances differ by their sense too; the box level is
-kept) and the condensed labels are compared. Labels that never depend
-on the sense (the class labels, shapes, boxlet types, regularity) are
-compared as they are.
+all of them. A warning is logged and, if the labels depend on the
+sense, every classification is first condensed to `loop_level` at
+most 2 and `pattern_level=0`, keeping the box level.
 
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `other` is an empty iterable, if any classification carries
@@ -1200,9 +1108,7 @@ Produced by [`OrbitClassification.compare()`](#compare). All per-particle arrays
 are aligned and indexed identically, ordered by matched particle ID.
 `labels`/`names`/`class_names` hold one entry per stage, in the
 order passed to [`OrbitClassification.compare()`](#compare) (`self` first, then
-each `other`). `before`/`after` refer to the first and last stage
-respectively, by convention only, and remain available as a convenience
-for the common two-stage comparison.
+each `other`). `before`/`after` refer to the first and last stage.
 
 **Parameters:**
 
@@ -1307,13 +1213,9 @@ Count matrix of family transitions between two consecutive stages.
 
 Draw a Sankey diagram of the family flow across two or more stages.
 
-Draws one node column per classification stage (`self` followed, in
-order, by each `other` passed to
-[`OrbitClassification.compare()`](#compare)), with ribbons between every pair
-of consecutive columns whose width is proportional to the number of
-particles that moved from the source family to the destination
-family. Node heights are the family totals within that stage, so a
-family that keeps most of its members shows one dominant self-flow.
+One node column per stage, with ribbons between consecutive columns
+whose width is the number of particles moving from one family to
+another. Node heights are the family totals of each stage.
 
 **Parameters:**
 
@@ -1345,29 +1247,29 @@ Classify the orbits in an `OrbitResults`.
 
 | Name | Type | Description |
 |---|---|---|
-| **results** | *lanfear.OrbitResults* | Orbits to classify. Must carry frequency data (`fundamentals`, and ideally `lines`), as produced by `analyse_family()`; it drives the 1:1:1 rosette and boxlet-resonance tests. |
-| **circ_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `circ_a` above this counts as circulation about axis `a` (a tube; default 0.9, calibrated on static and tumbling perfect ellipsoids, see [Choosing parameters and checking convergence](tuning.md)). |
-| **hole_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For a rotating figure, the minimum hole about the pattern-speed axis (`OrbitResults.hole_fraction()`, closest approach to the axis over the mean radius) for circulation about it to count (default 0.03). Keeps out boxes, which precess steadily in a tumbling figure, and so can exceed `circ_thresh`, but pass close to the centre. Not applied to a static potential or about the other axes (where it only removes thin tubes). |
+| **results** | *lanfear.OrbitResults* | Orbits to classify, with frequency data (`fundamentals` and ideally `lines`) from `analyse_family()`. |
+| **circ_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `circ_a` above this counts as circulation about axis `a` (default 0.9). |
+| **hole_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For a rotating figure, the minimum hole about the pattern-speed axis (`OrbitResults.hole_fraction()`, closest approach to the axis over the mean radius) for circulation about it to count (default 0.03). This keeps out precessing boxes, which pass close to the centre. Not applied in a static potential. |
 | **freq_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | A loop whose (amplitude-active) axis fundamentals are mutually equal to within this fraction is a rosette (1:1:1); a tube is 1:1:pi (two axes share a frequency, the circulation axis differs). |
 | **amp_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An axis whose leading spectral amplitude exceeds this fraction of the largest is “active” (used to ignore silent axes in the 1:1:1 test). |
-| **resonance_max_order** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Maximum L1 order searched for the boxlet commensurability (default 5; the named boxlets of higher order, i.e. the pretzel, are searched for as well). Also used to corroborate the intermediate-axis (y) tube branch (see Notes). |
-| **resonance_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Tolerance `\|n.w\| / max\|w\|` for accepting a boxlet resonance (and, equally, the y-tube corroboration above). The default `1e-3` keeps chance commensurabilities of non-resonant boxes to a few per cent (see the module notes); `1e-2` lets ~30% of them through. |
-| **shared_line_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For a rotating figure, an orbit whose two fundamentals in the plane of rotation differ by less than this many frequency resolutions (`OrbitResults.frequency_resolution`) is never a boxlet (default 0.1). The frame rotation mixes the two in-plane coordinates of a box that precesses about the pattern-speed axis, so both spectra are led by one and the same line; their equality is the precession, not a 1:1 resonance. Independent oscillations do not agree that closely (on static models fewer than 0.5% of boxes do). 0 disables the check; ignored for a static potential. |
-| **inner_outer_ratio** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *None* *,* *optional* | Long-axis (x) tubes whose ratio of long-axis to circulation frequency, `\|w_x\| / sqrt(\|w_y\| \|w_z\|)`, is below this are *inner*, the others *outer* (outer tubes sit at ~0.95 for any shape; inner ones lower, by a shape-dependent amount). None (default) places the cut from the population’s own long-axis tubes ([`adaptive_inner_outer_cut()`](#adaptive_inner_outer_cut)), falling back to `DEFAULT_INNER_OUTER_RATIO` (0.84) with a warning when the population does not look like a mix of the two families (e.g. too few long-axis tubes). The cut used is recorded in `OrbitClassification.inner_outer_ratio`. Because an adaptive cut depends on the population, pass a number to classify several populations (e.g. snapshots to be compared) with the same cut. |
+| **resonance_max_order** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Maximum L1 order searched for a boxlet resonance (default 5). The pretzel (order 7) is searched for as well. |
+| **resonance_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Tolerance `\|n.w\| / max\|w\|` for accepting a boxlet resonance (default `1e-3`; larger values admit many chance resonances). |
+| **shared_line_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For a rotating figure, an orbit whose two fundamentals in the plane of rotation differ by less than this many frequency resolutions (`OrbitResults.frequency_resolution`) is never a boxlet (default 0.1), since that equality comes from the precession of the box. 0 disables the check; ignored in a static potential. |
+| **inner_outer_ratio** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *None* *,* *optional* | Long-axis tubes with `\|w_x\| / sqrt(\|w_y\| \|w_z\|)` below this are *inner*, the others *outer*. None (default) places the cut from the population ([`adaptive_inner_outer_cut()`](#adaptive_inner_outer_cut)), falling back to `DEFAULT_INNER_OUTER_RATIO` with a warning. The cut used is recorded in `OrbitClassification.inner_outer_ratio`. Pass a number to classify several snapshots with the same cut. |
 | **irregular_amp_frac** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Amplitude threshold (as a fraction of an orbit’s strongest line) above which a spectral line is tested for the irregular criterion. Requires frequency data. |
 | **irregular_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Relative tolerance `\|w - n.w_fund\| / max\|w_fund\|` for deciding whether a line is an integer combination of the three fundamentals. |
 | **irregular_max_order** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Maximum L1 order of the integer combinations tested for the irregular criterion. |
-| **diffusion_threshold** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *None* *,* *optional* | An orbit whose Laskar frequency-diffusion rate (`OrbitResults.diffusion_rate()`) exceeds this value is labelled irregular (chaotic), in addition to the spectral criterion above. The default `0.1` favours purity: on tumbling perfect ellipsoids it flags ~1% of the regular orbits but only ~15–30% of the chaotic ones (Lyapunov reference, see [Choosing parameters and checking convergence](tuning.md)), so the irregular fraction is a lower bound. Lower values catch more chaos at the cost of flagging more regular orbits (e.g. 0.03: ~50% / ~2.5%). The separation depends on the integration length; inspect `np.log10(results.diffusion_rate())` (or run `scripts/choose_diffusion_threshold.py`). `None` disables the cut. |
-| **diffusion_drop** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For orbits that were re-integrated for longer (see `max_extensions` in [`lanfear.orbits.analyse_family()`](orbits.md#analyse_family)), the cut is applied to the *trend*: a regular orbit’s drift falls as the window grows, so an extended orbit is irregular only if its rate is above the threshold *and* at least `diffusion_drop` times its rate before the last extension. An extended orbit whose drift is still above the threshold but falling keeps its regular label. Orbits never extended (including all orbits of a run without extension) use the plain threshold cut. |
-| **drop_binary_interacting** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True, orbits flagged by `OrbitResults.binary_interacting` (pericentre within the central SMBH binary) are removed before classifying, so the returned classification covers only the remaining orbits (see `OrbitResults.drop_binary_interacting()`). Default False: every orbit is classified. |
-| **drop_runaways** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default), orbits flagged by `OrbitResults.runaway` (leaving the system within the integration) are removed before classifying, so the returned classification covers only the remaining orbits (see `OrbitResults.drop_runaways()`); match it to other per-orbit data by `OrbitClassification.ids`. If False, every orbit is classified, with a warning if runaways are present. |
+| **diffusion_threshold** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *None* *,* *optional* | An orbit whose Laskar frequency-diffusion rate (`OrbitResults.diffusion_rate()`) exceeds this value is labelled irregular. The default `0.1` rarely flags regular orbits but misses many chaotic ones, so the irregular fraction is a lower bound. Inspect `np.log10(results.diffusion_rate())` to choose a value. `None` disables the cut. |
+| **diffusion_drop** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For orbits that were re-integrated for longer (`max_extensions` in [`lanfear.orbits.analyse_family()`](orbits.md#analyse_family)), a regular orbit’s drift should fall as the window grows. Such an orbit is irregular only if its rate is above the threshold *and* at least `diffusion_drop` times its rate before the last extension. |
+| **drop_binary_interacting** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True, leave out orbits flagged by `OrbitResults.binary_interacting` (default False). |
+| **drop_runaways** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default), leave out orbits flagged by `OrbitResults.runaway`; match the result to other per-orbit data by `OrbitClassification.ids`. If False, runaways are classified with a warning. |
 | **pattern_lock_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *None* *,* *optional* | For a rotating figure, orbits flagged by `OrbitResults.pattern_locked()` with this tolerance are never rosettes (their shared x/y frequency is the frame rotation). `None` disables the check. Ignored for a static potential. |
 | **libration_hole** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For a rotating figure, a non-loop whose hole about the pattern-speed axis (`OrbitResults.hole_fraction()`) exceeds this and whose azimuth about that axis spans less than `2 pi` (`phi_*_range`) is `LIBRATING` (default 0.1). |
-| **winding_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For a rotating figure, a box (non-loop) whose winding circulation about the pattern-speed axis (`OrbitResults.winding_circulation()`) exceeds this is tested for pattern resonances (default 0.9). Bar orbits such as x1 go round the pattern axis in the body frame but pass close to the centre, so their shape is a box. Loops about another axis are not tested. |
+| **winding_thresh** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | For a rotating figure, a box (non-loop) whose winding circulation about the pattern-speed axis (`OrbitResults.winding_circulation()`) exceeds this is tested for pattern resonances (default 0.9). This catches bar orbits such as x1, which are box-shaped. |
 | **pattern_tol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Tolerance of the pattern resonances, in frequency resolutions `2 pi / t_total`: corotation if `\|Omega_phi,body\|` is below it, a `l:1` resonance if `\|Omega_R - l \|Omega_phi,body\|\|` is (default 1). |
 | **pattern_cycles** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Minimum cycles of `Omega_R` and `Omega_phi,body` in the window for the 2:1 and 4:1 tests (default 3); fewer give `UNRESOLVED`. |
 | **resolution_cycles** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Minimum cycles in the window of every frequency an orbit’s labels depend on; orbits with fewer are flagged `OrbitClassification.unresolved` (default 3). |
-| **corotation_band** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `(low, high)` range of each orbit’s `epsilon = \|Omega_p\| / \|Omega_phi\|` flagged by [`OrbitClassification.near_corotation`](#property-near_corotation--ndarray) (default `DEFAULT_COROTATION_BAND`, `(0.5, inf)`: at or beyond corotation, calibrated on tumbling perfect ellipsoids, see [Choosing parameters and checking convergence](tuning.md)). Ignored for a static figure. |
+| **corotation_band** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `(low, high)` range of each orbit’s `epsilon = \|Omega_p\| / \|Omega_phi\|` flagged by [`OrbitClassification.near_corotation`](#property-near_corotation--ndarray) (default `DEFAULT_COROTATION_BAND`, at or beyond corotation). Ignored for a static figure. |
 | **family_table** | *sequence* *of* [*FamilyRule*](#class-familyrule) *,* *optional* | Ordered rules naming each orbit’s family from its labels (default `FAMILY_TABLE`; see [`assign_families()`](#assign_families)). |
 
 * **Returns:**
@@ -1379,21 +1281,13 @@ Classify the orbits in an `OrbitResults`.
 
 ### Notes
 
-An orbit whose spectrum needs more than
-three base frequencies is labelled `OrbitClass.IRREGULAR` (Frigo et
-al. 2021), overriding the regular-family assignment: such an orbit is not
-confined to a regular 3-torus and is a likely-chaotic candidate.
+An orbit whose spectrum needs more than three base frequencies is
+`OrbitClass.IRREGULAR` (Frigo et al. 2021), whatever its shape.
 
-An orbit whose dominant circulation is about y is only accepted as
-`OrbitClass.INTERMEDIATE_AXIS_TUBE` if its x and z fundamentals also
-share a 1:1 lock – Carpintero & Aguilar’s own frequency-domain definition
-of a y-tube. Without that lock it is instead labelled
-`OrbitClass.BOXLET` if it satisfies the boxlet commensurability test
-(the generic signature of a resonant box orbit elongated along the
-intermediate axis, e.g. Merritt & Valluri 1999; Poon & Merritt 2001), or
-`OrbitClass.PIBOX` otherwise. Either can mimic persistent L_y
-circulation over a finite integration window without being a genuine (and
-generically unstable) y-tube.
+An orbit circulating about y is only an
+`OrbitClass.INTERMEDIATE_AXIS_TUBE` if its x and z fundamentals are
+locked 1:1. Otherwise it is a `OrbitClass.BOXLET` if it is resonant,
+and a `OrbitClass.PIBOX` if not.
 
 ## Pattern-speed sensitivity
 
@@ -1404,12 +1298,10 @@ uncertainty (`lanfear.ParticleSystem.estimate_pattern_speed()`), and the
 classification of a rotating figure depends on it. [`pattern_speed_sensitivity()`](#pattern_speed_sensitivity)
 re-integrates a subsample of orbits at `Omega_p - n sigma`, `Omega_p` and
 `Omega_p + n sigma` (about the rotation axis) and reports which orbits change
-label. When no rotation was detected (the pattern speed was set to zero because
-it was below the significance cut), the test rates are `+-n sigma` about the
-short axis z, so the test asks whether an undetected rotation would matter.
+label. If no rotation was detected, the test uses `+-n sigma` about the short
+axis, to see whether an undetected rotation would matter.
 
-Integration is expensive, so the test is opt-in and runs on a subsample; it
-uses `lanfear.analyse_family()` and so runs under MPI like it.
+The test runs on a subsample, and under MPI like `lanfear.analyse_family()`.
 
 
 ### *class* PatternSpeedSensitivity

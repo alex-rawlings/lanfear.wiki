@@ -64,29 +64,19 @@ parameter `h` = `HubbleParam`) each field is multiplied by
 each dataset. Gadget-3 records none, so the defaults apply: positions
 comoving in length/h, `(1, -1)`; velocities stored as
 `v_pec / sqrt(a)`, `(0.5, 0)`; masses in mass/h, `(0, -1)`.
-Velocities are the physical peculiar velocities,
-without the Hubble flow. A non-cosmological snapshot is already
-physical (`Time` is then a time and `HubbleParam` plays no part in
-the dynamics), so it is left as stored. Units stay those of the
+Velocities are peculiar velocities, without the Hubble flow. A
+non-cosmological snapshot is left as stored. Units stay those of the
 simulation, e.g. kpc, 1e10 Msun and km/s for the Gadget defaults.
 
 The snapshot is streamed in blocks of `chunk_size` rows. With `ids`,
-only the matching particles are kept from each block, so a selection
-from a snapshot of billions of particles (e.g. one halo of a
-cosmological box) needs memory for the selection plus one block, not
-the whole snapshot.
+only the matching particles are kept from each block, so the memory
+needed is the selection plus one block.
 
-With `n_workers > 1` the blocks are read concurrently by that many
-worker processes, each with its own read-only handle on the file, and
-reassembled in snapshot order, so the result is identical to a serial
-read. Threads would not help, as h5py serialises every HDF5 call. Each
-worker holds up to one block and up to `2 * n_workers` read blocks
-await assembly, so peak memory grows by about `3 * n_workers` blocks.
-The workers are spawned (they import lanfear afresh, about a second),
-so this pays off for large snapshots, especially on parallel or
-network file systems and with compressed datasets. It helps most with
-`ids`, when the workers send back only the selected rows; a full
-load also copies every particle from the workers to this process.
+With `n_workers > 1` the blocks are read by that many worker
+processes and reassembled in order, giving the same result as a serial
+read. Peak memory grows by about `3 * n_workers` blocks, and starting
+the workers takes about a second, so this pays off for large snapshots,
+especially with `ids`.
 
 For a periodic snapshot the positions are unwrapped across the box
 edges, so a system straddling an edge (e.g. a halo near the boundary of
@@ -199,10 +189,9 @@ Boolean mask selecting the given species labels.
 
 Boolean mask selecting particles in a radial range.
 
-Designed to compose with [`select()`](#select) (like [`species_mask()`](#species_mask)), so
-integration and classification can be restricted to a spatial region
-while the potential is still built from the *whole* system. For example,
-to integrate only the stars inside `r`:
+Combine with [`select()`](#select) to integrate only part of the system while
+the potential is built from all of it. For example, to integrate only
+the stars inside `r`:
 
 ```default
 pot = lf.Potential.from_particles(ps)          # all particles
@@ -446,22 +435,13 @@ in the smooth radial window of [`align()`](#align).
 
 Heuristically flag likely figure rotation (a tumbling figure).
 
-Figure rotation is the pattern speed at which a non-axisymmetric
-figure tumbles. [`estimate_pattern_speed()`](#estimate_pattern_speed) measures it, and
-[`prepare()`](#prepare) uses that measurement by default. This method is the
-cheaper kinematic heuristic that [`prepare()`](#prepare) falls back on when
-orbits are to be integrated in a *static* potential (no pattern speed
-set). It flags the regime in which figure rotation is likely and a
-static potential would therefore mis-assign families: a
-non-axisymmetric field (in-plane axis ratio `b/a` below
-`axis_ratio_threshold`) that also shows significant ordered rotation
-about its short axis (`|v_rot| / sigma` above `rotation_threshold`).
-Non-rotating triaxial systems are box/tube dominated and carry little net
-rotation, so strong rotation in a triaxial figure is the tell-tale sign.
-
-The field principal axes and rotation are computed here from the
-mass-weighted shape tensor, so the result does not depend on the system
-having been aligned first. A warning is logged when rotation is detected.
+A cheap kinematic check, used by [`prepare()`](#prepare) when the potential is
+to be static, that warns when a static potential would likely
+mis-assign families: a non-axisymmetric field (in-plane axis ratio
+`b/a` below `axis_ratio_threshold`) with significant ordered
+rotation about its short axis (`|v_rot| / sigma` above
+`rotation_threshold`). [`estimate_pattern_speed()`](#estimate_pattern_speed) measures the
+rotation properly. The system does not need to be aligned first.
 
 **Parameters:**
 

@@ -16,9 +16,145 @@ the field half-mass radius as `r_half / (1 + sqrt(2))` (exact for a Hernquist
 profile), and the mass unit is the total field (non-BH) mass.
 
 
+### *class* Frame
+
+`Frame(centre, velocity, rotation)`
+
+Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
+
+The analysis frame of a [`ParticleSystem`](#class-particlesystem), relative to its input.
+
+The input frame is the coordinates the system was created with (for a
+loaded snapshot, as read and converted to physical units). A point in the
+input frame maps to the analysis frame as:
+
+```default
+x = rotation @ (x_input - centre)
+v = rotation @ (v_input - velocity)
+```
+
+[`ParticleSystem.recentre()`](#recentre), [`align()`](#align) and
+[`orient_axes()`](#orient_axes) update it as they move the particles,
+so quantities computed in different sessions can be checked to refer to
+the same frame ([`matches()`](#matches)).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **centre** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (3,) input-frame position of the analysis-frame origin. |
+| **velocity** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (3,) input-frame velocity of the analysis-frame origin. |
+| **rotation** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (3, 3) proper rotation from input-frame to analysis-frame components. |
+
+
+
+#### *classmethod* identity
+
+The input frame itself.
+
+* **Returns:**
+  **frame** – Zero centre and velocity, identity rotation.
+* **Return type:**
+  [Frame](#class-frame)
+
+
+#### shifted
+
+`shifted(position, velocity)`
+
+The frame after subtracting a shift given in this frame.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **position** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (3,) shift subtracted from positions and velocities, in this frame’s components. |
+| **velocity** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (3,) shift subtracted from positions and velocities, in this frame’s components. |
+
+* **Returns:**
+  **frame** – The shifted frame.
+* **Return type:**
+  [Frame](#class-frame)
+
+
+#### rotated
+
+`rotated(rotation)`
+
+The frame after rotating its components by `rotation`.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **rotation** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (3, 3) rotation applied to this frame’s components. |
+
+* **Returns:**
+  **frame** – The rotated frame.
+* **Return type:**
+  [Frame](#class-frame)
+
+
+#### to_frame
+
+`to_frame(pos, vel=None)`
+
+Map input-frame positions (and velocities) into this frame.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **pos** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (…, 3) input-frame positions. |
+| **vel** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (…, 3) input-frame velocities. |
+
+* **Returns:**
+  * **pos** (*numpy.ndarray*) – (…, 3) positions in this frame.
+  * **vel** (*numpy.ndarray*) – (…, 3) velocities in this frame; only returned if `vel` is
+    given.
+
+
+#### from_frame
+
+`from_frame(pos, vel=None)`
+
+Map positions (and velocities) in this frame back to the input frame.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **pos** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (…, 3) positions in this frame. |
+| **vel** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (…, 3) velocities in this frame. |
+
+* **Returns:**
+  * **pos** (*numpy.ndarray*) – (…, 3) input-frame positions.
+  * **vel** (*numpy.ndarray*) – (…, 3) input-frame velocities; only returned if `vel` is given.
+
+
+#### matches
+
+`matches(other, rtol=1e-06, atol=1e-09)`
+
+Whether `other` is the same frame, to within a tolerance.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **other** | [*Frame*](#class-frame) | The frame to compare with. |
+| **rtol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Relative and absolute tolerances (see [`numpy.allclose()`](https://numpy.org/doc/stable/reference/generated/numpy.allclose.html#numpy.allclose)), applied to the centre, velocity and rotation separately. |
+| **atol** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Relative and absolute tolerances (see [`numpy.allclose()`](https://numpy.org/doc/stable/reference/generated/numpy.allclose.html#numpy.allclose)), applied to the centre, velocity and rotation separately. |
+
+* **Returns:**
+  **same** – True if every part agrees.
+* **Return type:**
+  [bool](https://docs.python.org/3/builtins/functions.html#bool)
+
+
 ### *class* ParticleSystem
 
-`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None, source_file=None, centring=None, pattern_speed=None, pattern_speed_sigma=None, orientation=None, box_size=None, scale_factor=None)`
+`ParticleSystem(pos, vel, mass, ids, species, scale_radius=None, source_file=None, centring=None, pattern_speed=None, pattern_speed_sigma=None, orientation=None, box_size=None, scale_factor=None, frame=<factory>)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -44,6 +180,7 @@ and `mass`/`ids`/`species` have shape `(N,)`.
 | **orientation** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | The reference [`orient_axes()`](#orient_axes) fixed the axis signs by: `"pattern"` (+z along the pattern speed) or `"spin"` (+z along the net angular momentum), and +x along the net `L_x` in both cases. `None` if the axis signs were not fixed (they are then arbitrary). |
 | **box_size** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) side lengths of the periodic box the particles were loaded from, along the snapshot’s axes; populated by [`from_gadget_hdf5()`](#classmethod-from_gadget_hdf5), which has already unwrapped the positions across the box edges. `None` for a non-periodic snapshot. |
 | **scale_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Cosmological scale factor of the snapshot the particles were loaded from; populated by [`from_gadget_hdf5()`](#classmethod-from_gadget_hdf5). `None` for a non-cosmological snapshot. |
+| **frame** | [*Frame*](#class-frame) *,* *optional* | The current coordinate frame relative to the input frame, kept up to date by [`recentre()`](#recentre), [`align()`](#align) and [`orient_axes()`](#orient_axes). Defaults to the input frame itself ([`Frame.identity()`](#classmethod-identity)). |
 
 
 
@@ -134,7 +271,7 @@ Return a new ParticleSystem containing the masked particles.
 * **Returns:**
   **system** – A new system holding only the selected particles (carrying over the
   current scale radius, source file, centring, pattern speed and its
-  uncertainty, orientation, box size and scale factor).
+  uncertainty, orientation, box size, scale factor and frame).
 * **Return type:**
   [ParticleSystem](#class-particlesystem)
 
@@ -214,6 +351,57 @@ Masks combine with the usual boolean operators, e.g.
   **mask** – (N,) boolean array, True where `r_min <= |r - centre| < r_max`.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### reference_spin
+
+`reference_spin(family=None, radius=None, **kwargs)`
+
+Net spin of a set of particles, as a rotation-sense reference.
+
+Shorthand for [`lanfear.rotation_sense.reference_spin()`](rotation_sense.md#reference_spin) on this
+system; see there for every option. For example, the stars within
+5 length units:
+
+```default
+ref = ps.reference_spin(family="STAR", radius=5.0, potential=pot)
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **family** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *or* *sequence* *of* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Species to select; `None` for the whole field. |
+| **radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or*  *(*[*float*](https://docs.python.org/3/builtins/functions.html#float) *,* [*float*](https://docs.python.org/3/builtins/functions.html#float) *)* *,* *optional* | Aperture radius, or `(inner, outer)`. |
+| **\*\*kwargs** |  | Passed to [`lanfear.rotation_sense.reference_spin()`](rotation_sense.md#reference_spin) (`geometry`, `z_max`, `window`, `mask`, `name`, `potential`, `significance`, `max_iterations`). |
+
+* **Returns:**
+  **reference** – The measured reference.
+* **Return type:**
+  lanfear.SpinReference
+
+
+#### reference_spin_profile
+
+`reference_spin_profile(family=None, radii=None, **kwargs)`
+
+Net spin of a set of particles in radial shells (a local reference).
+
+Shorthand for [`lanfear.rotation_sense.reference_spin_profile()`](rotation_sense.md#reference_spin_profile) on
+this system; see there for every option.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **family** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *or* *sequence* *of* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Species to select; `None` for the whole field. |
+| **radii** | *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Shell radii. |
+| **\*\*kwargs** |  | Passed to [`lanfear.rotation_sense.reference_spin_profile()`](rotation_sense.md#reference_spin_profile). |
+
+* **Returns:**
+  **reference** – The measured profile.
+* **Return type:**
+  lanfear.ProfileReference
 
 
 #### *property* field *: [ParticleSystem](#class-particlesystem)*
@@ -337,7 +525,7 @@ velocity of the particles in the final sphere.
 
 Shift positions/velocities so the chosen centre is the origin.
 
-Modifies the system in place.
+Modifies the system in place, including `frame`.
 
 **Parameters:**
 
@@ -379,7 +567,7 @@ rotation. Assumes the system has already been recentred.
 * **Returns:**
   **rotation** – The (3, 3) rotation matrix applied to positions and velocities
   (and to `pattern_speed` and `pattern_speed_sigma`, if
-  already set).
+  already set). `frame` is updated to match.
 * **Return type:**
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
@@ -404,8 +592,8 @@ right-handed:
 Afterwards a positive `L_z` (and a positive azimuthal frequency about
 z) means rotating with the pattern, or with the net spin, and a
 positive `L_x` means rotating with any minor-axis rotation. Positions,
-velocities, `pattern_speed` and `pattern_speed_sigma` are
-rotated together. The net angular momenta use all field particles
+velocities, `pattern_speed`, `pattern_speed_sigma` and
+`frame` are rotated together. The net angular momenta use all field particles
 in the smooth radial window of [`align()`](#align).
 
 **Parameters:**

@@ -25,10 +25,17 @@ co-rotating with the figure, where the potential is static. The `energy*`
 columns hold the Jacobi integral `E_J = E - Omega . L`, which equals the
 energy when the figure is static.
 
+The exception is the `Lin_*` columns: the mean (`Lin_x_mean`, …) and
+second moments (`Lin_xx`, `Lin_xy`, …) of the inertial angular momentum
+`x x v`, in inertial components. These match the analysis frame at t = 0, so
+the columns can be projected onto any fixed direction in that frame, such as a
+net spin measured from the particles. For a static figure they equal the
+`L*_mean` columns.
+
 
 ### *class* OrbitResults
 
-`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals, lines, diffusion, planar_lines, n_periods_used=None, diffusion_previous=None, source_file=None, n_max=None, l_max=None, particle_type=None, centring=None, binary_semimajor_axis=None, binary_interaction_factor=1.0, pattern_speed=None, pattern_speed_sigma=None, orientation=None, system_radius=None, runaway_factor=10.0)`
+`OrbitResults(ids, summary, columns, time_unit, length_unit, n_periods, n_samples, initial_radius, fundamentals, lines, diffusion, planar_lines, n_periods_used=None, diffusion_previous=None, source_file=None, n_max=None, l_max=None, particle_type=None, centring=None, binary_semimajor_axis=None, binary_interaction_factor=1.0, pattern_speed=None, pattern_speed_sigma=None, orientation=None, system_radius=None, runaway_factor=10.0, frame=None, references=<factory>)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -73,6 +80,8 @@ Jacobi integral (see [`lanfear.orbits`](#module-lanfear.orbits)).
 | **pattern_speed_sigma** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (3,) 1-sigma uncertainty of each component of `pattern_speed` (same units), inherited from the potential (`lanfear.ParticleSystem.pattern_speed_sigma`). `None` when the pattern speed was not estimated (given explicitly, or static by choice). |
 | **system_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Reference size of the integrated system (HO units): the 99.9th percentile of the orbits’ initial radii, recorded by [`analyse_family()`](#analyse_family). Drives [`runaway`](#property-runaway--ndarray); if None (results not built by [`analyse_family()`](#analyse_family)) it is computed from `initial_radius` on access. |
 | **runaway_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | An orbit is a runaway if its maximum radius exceeds this many times the larger of its initial radius and `system_radius` (default 10). May be changed after integration; [`runaway`](#property-runaway--ndarray) is recomputed on access. |
+| **frame** | *lanfear.Frame* *,* *optional* | The analysis frame of the particles the orbits were started from, relative to the snapshot (`lanfear.ParticleSystem.frame`), recorded by [`analyse_family()`](#analyse_family). `None` if unknown. |
+| **references** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Rotation-sense references (`SpinReference` or local `ProfileReference`), by name (see [`add_reference()`](#add_reference) and [`rotation_sense()`](#rotation_sense)). Empty by default. |
 
 
 
@@ -429,6 +438,122 @@ Return a new OrbitResults holding only the selected orbits.
   [OrbitResults](#class-orbitresults)
 
 
+#### add_reference
+
+`add_reference(reference, overwrite=False)`
+
+Store a rotation-sense reference under its name.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **reference** | *lanfear.SpinReference* *or* *lanfear.ProfileReference* | Built from the particles these orbits were started from (see `lanfear.ParticleSystem.reference_spin()` and `lanfear.reference_spin_profile()`). |
+| **overwrite** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Replace a stored reference of the same name (default False). |
+
+* **Returns:**
+  **reference** – The stored reference.
+* **Return type:**
+  lanfear.SpinReference or lanfear.ProfileReference
+* **Raises:**
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If the reference is not in the frame of these orbits (see
+      `frame`), or the name is taken and `overwrite` is False.
+
+
+#### inertial_angular_momentum
+
+Moments of each orbit’s inertial angular momentum.
+
+* **Returns:**
+  * **mean** (*numpy.ndarray*) – (N, 3) `<L>` (HO units, analysis-frame components).
+  * **second** (*numpy.ndarray*) – (N, 3, 3) `<L L^T>`.
+* **Return type:**
+  [*Tuple*](https://docs.python.org/3/library/typing.html#typing.Tuple)[[*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray), [*ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)]
+
+
+#### circulation_coherence
+
+Per-orbit coherence `|<L>| / sqrt(tr <L L^T>)` in [0, 1].
+
+About 1 for an orbit that circulates steadily about a fixed axis and
+about 0 for one with no net circulation (a box). The same in every
+frame. NaN where `<L L^T>` vanishes.
+
+* **Returns:**
+  **coherence** – (N,) coherence.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### reference_cosine
+
+`reference_cosine(reference)`
+
+Cosine of the angle between each orbit’s `<L>` and a reference.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **reference** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *lanfear.SpinReference* *or* *lanfear.ProfileReference* | A stored reference’s name, or a reference in these orbits’ frame. A local reference is evaluated at each orbit’s `r_mean`. |
+
+* **Returns:**
+  **cosine** – (N,) `<L> . n / |<L>|`; NaN where `<L>` vanishes.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### reference_sign_consistency
+
+`reference_sign_consistency(reference)`
+
+Whether `L . n` keeps its sign: `<L> . n / sqrt(n^T <L L^T> n)`.
+
++1 or -1 if `L . n` never changes sign. A diagnostic only: an orbit
+circulating almost perpendicular to `n` can still score 1 (see
+[`reference_cosine()`](#reference_cosine) for the alignment).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **reference** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *lanfear.SpinReference* *or* *lanfear.ProfileReference* | A stored reference’s name, or a reference in these orbits’ frame. A local reference is evaluated at each orbit’s `r_mean`. |
+
+* **Returns:**
+  **consistency** – (N,) value in [-1, 1]; NaN where `L . n` is always zero.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### rotation_sense
+
+`rotation_sense(reference, coherence_min=0.2, perpendicular=0.5)`
+
+Per-orbit `RotationSense` relative to a reference.
+
+In order: `UNDEFINED` where the reference’s spin is not significant
+(for a local reference, at the orbit’s radius); `NONE` for failed
+orbits and those with
+[`circulation_coherence()`](#circulation_coherence) below `coherence_min`;
+`PERPENDICULAR` if `|cos theta| < perpendicular`
+([`reference_cosine()`](#reference_cosine)); otherwise `CO` (`cos theta > 0`) or
+`COUNTER`. Applies to every orbit, boxes included, and is independent
+of the loop `sense` of [`lanfear.classify.classify_orbits()`](classification.md#classify_orbits).
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **reference** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *lanfear.SpinReference* *or* *lanfear.ProfileReference* | A stored reference’s name, or a reference in these orbits’ frame. A local reference is evaluated at each orbit’s `r_mean`. |
+| **coherence_min** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Coherence below which an orbit has no net circulation (default `DEFAULT_COHERENCE_MIN`, 0.2). |
+| **perpendicular** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *None* *,* *optional* | `\|cos theta\|` below which an orbit is `PERPENDICULAR` (default 0.5: 60 to 120 degrees). None disables the class. |
+
+* **Returns:**
+  **sense** – (N,) `RotationSense` values (int8).
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
 #### drop_binary_interacting
 
 Return these results without the binary-interacting orbits.
@@ -627,7 +752,7 @@ returned in the input order.
 
 ### analyse_family
 
-`analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True, max_extensions=0, extension_factor=2.0, diffusion_threshold=0.1, diffusion_drop=0.5, binary_interaction_factor=1.0, runaway_factor=10.0, max_body_period_factor=8)`
+`analyse_family(potential, particles, family='STAR', n_periods=50, n_samples=8192, abs_tol=1e-10, rel_tol=1e-09, n_lines=4, comm='auto', root=0, progress=True, max_extensions=0, extension_factor=2.0, diffusion_threshold=0.1, diffusion_drop=0.5, binary_interaction_factor=1.0, runaway_factor=10.0, max_body_period_factor=8, references=None, reference_particles=None)`
 
 Integrate and frequency-analyse every particle of the given family.
 
@@ -671,6 +796,8 @@ but flagged.
 | **binary_interaction_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Orbits with pericentre below this many binary semimajor axes are flagged as binary-interacting (default 1). Ignored without a bound binary. |
 | **runaway_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Orbits whose maximum radius exceeds this many times the larger of their initial radius and the system radius (99.9th percentile of the initial radii) are flagged as runaways (default 10). |
 | **max_body_period_factor** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | For a rotating figure, near corotation an orbit’s body-frame period (summary column `body_period`) is much longer than its inertial period. Each window is lengthened by the power of two (at most this factor) nearest to `body_period / period`, with `n_samples` scaled alike. 1 disables the lengthening; ignored for a static potential. |
+| **references** | *sequence* *,* *optional* | Rotation-sense references to store on the results (see [`OrbitResults.add_reference()`](#add_reference)): `ReferenceSpec` (or its text form, see `parse()`), built from `reference_particles` and `potential` before integrating, or references already built. None (default) stores none. |
+| **reference_particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) *,* *optional* | The particles `references` specs are measured from (default `particles`). Pass the whole prepared system when `particles` is a subset, e.g. one radial range or family; it must be in the same frame. Need only be valid on `root`. |
 
 * **Returns:**
   **results** – Per-orbit results (with frequency data) on `root`; None on other ranks.
@@ -679,8 +806,9 @@ but flagged.
 * **Return type:**
   [OrbitResults](#class-orbitresults) or None
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – On `root` if `particles` is None or no particles match `family`, or
-      on any rank if `max_extensions` > 0 and `extension_factor` <= 1 or
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – On `root` if `particles` is None, no particles match `family`
+      or a reference cannot be built or is in another frame, or on any rank
+      if `max_extensions` > 0 and `extension_factor` <= 1 or
       `diffusion_drop` <= 0.
 
 

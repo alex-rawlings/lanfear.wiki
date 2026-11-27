@@ -22,6 +22,11 @@ how often each label comes out. That fraction is the chance that the
 deterministic rule would give the label if the diagnostics were known
 exactly. Every label scheme gets probabilities.
 
+With rotation-sense references (`references=...`, see
+[`lanfear.rotation_sense`](rotation_sense.md#module-lanfear.rotation_sense)), each draw also moves the mean inertial angular
+momentum by its half-window difference, so every `"rotation_sense:<name>"`
+scheme gets probabilities too.
+
 Regularity is not perturbed, and errors that the two halves of one window
 cannot reveal (how well the potential is fitted, chaos that sets in later)
 are not included.
@@ -29,7 +34,7 @@ are not included.
 
 ### measurement_uncertainties
 
-`measurement_uncertainties(results)`
+`measurement_uncertainties(results, inertial=False)`
 
 Per-orbit measurement errors of the diagnostics the classifier thresholds.
 
@@ -44,6 +49,7 @@ diagnostics move together.
 | Name | Type | Description |
 |---|---|---|
 | **results** | *lanfear.OrbitResults* | Orbit results with the half-window summary columns and frequency data. |
+| **inertial** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | Also return `"inertial_angular_momentum"` (N, 3), the half-difference of the mean inertial angular momentum (`Lin_*_mean`), for the rotation senses (default False). |
 
 * **Returns:**
   **errors** – `"circulation"` (N, 3): half-difference of `circ_a = |<L_a>| /
@@ -69,7 +75,8 @@ Label probabilities of each orbit under its measurement errors.
 
 Produced by [`classify_orbits_probabilistic()`](#classify_orbits_probabilistic). For every label scheme
 (`"class"`, `"family"`, `"shape"`, `"boxlet"`, `"sense"`,
-`"pattern_resonance"`, `"regularity"`) it records how many of the
+`"pattern_resonance"`, `"regularity"`, and `"rotation_sense:<name>"`
+for each reference classified against) it records how many of the
 `n_draws` perturbed copies of each orbit got each label; a label’s
 probability is that count over `n_draws`.
 

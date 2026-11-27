@@ -8,20 +8,24 @@ below gives every rule in full.
 
 ## The labels
 
-| Attribute                                    | Values                                                                                                                                | What it answers                                                                                                                                                                                      |
-|----------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `cls.shape` (`OrbitShape`)                   | `box`, `short_axis_tube`, `inner_long_axis_tube`,<br/>`outer_long_axis_tube`, `intermediate_axis_tube`, `rosette`,<br/>`unclassified` | What the orbit looks like over the window: which axis it circulates<br/>about, if any. Assigned before the irregular override, so a chaotic<br/>orbit keeps a shape.                                 |
-| `cls.boxlet_type` (`BoxletType`)             | `banana` (1:2), `fish` (2:3), `pretzel` (3:4), `planar`,<br/>`spatial`, `none`                                                        | Whether a box is resonant, and which resonance.                                                                                                                                                      |
-| `cls.sense` (`OrbitSense`)                   | `prograde`, `retrograde`, `locked`, `librating`, `none`                                                                               | Which way a loop goes round its axis (see [Axes and sense]()); in a<br/>rotating figure, whether an orbit is fixed in the inertial frame or<br/>librates without going round the pattern-speed axis. |
-| `cls.pattern_resonance` (`PatternResonance`) | `corotation`, `x1`, `x2`, `x4`, `olr`, `ultraharmonic`,<br/>`unresolved`, `none`                                                      | Rotating figures only: a resonance between the radial and body-frame<br/>azimuthal frequencies of an orbit going round the pattern-speed axis.                                                       |
-| `cls.regularity` (`Regularity`)              | `regular`, `irregular` (more than three base frequencies),<br/>`diffusing` (frequency drift above `diffusion_threshold`)              | Whether the orbit is a likely chaotic one.                                                                                                                                                           |
+| Attribute                                             | Values                                                                                                                                | What it answers                                                                                                                                                                                                            |
+|-------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `cls.shape` (`OrbitShape`)                            | `box`, `short_axis_tube`, `inner_long_axis_tube`,<br/>`outer_long_axis_tube`, `intermediate_axis_tube`, `rosette`,<br/>`unclassified` | What the orbit looks like over the window: which axis it circulates<br/>about, if any. Assigned before the irregular override, so a chaotic<br/>orbit keeps a shape.                                                       |
+| `cls.boxlet_type` (`BoxletType`)                      | `banana` (1:2), `fish` (2:3), `pretzel` (3:4), `planar`,<br/>`spatial`, `none`                                                        | Whether a box is resonant, and which resonance.                                                                                                                                                                            |
+| `cls.sense` (`OrbitSense`)                            | `prograde`, `retrograde`, `locked`, `librating`, `none`                                                                               | Which way a loop goes round its axis (see [Axes and sense]()); in a<br/>rotating figure, whether an orbit is fixed in the inertial frame or<br/>librates without going round the pattern-speed axis.                       |
+| `cls.pattern_resonance` (`PatternResonance`)          | `corotation`, `x1`, `x2`, `x4`, `olr`, `ultraharmonic`,<br/>`unresolved`, `none`                                                      | Rotating figures only: a resonance between the radial and body-frame<br/>azimuthal frequencies of an orbit going round the pattern-speed axis.                                                                             |
+| `cls.regularity` (`Regularity`)                       | `regular`, `irregular` (more than three base frequencies),<br/>`diffusing` (frequency drift above `diffusion_threshold`)              | Whether the orbit is a likely chaotic one.                                                                                                                                                                                 |
+| `cls.rotation_senses[name]` (`RotationSense`), opt-in | `co`, `counter`, `perpendicular`, `none`, `undefined`                                                                                 | Only with `classify(references=...)`: which way the orbit circulates<br/>relative to a chosen reference spin, e.g. the stars within some radius<br/>(see [Rotation sense](rotation_sense.md)). Independent of `cls.sense`. |
 
 `cls.labels` (`OrbitClass`) is the original single label (pi-box, boxlet,
 the tubes, rosette, irregular), derived from the shape, boxlet type and
 regularity. For coarser or finer groupings of the families, see [Condensing
 families](). Every method that takes a `scheme` argument works on any label:
 `"class"` (default), `"family"`, `"shape"`, `"sense"`,
-`"pattern_resonance"`, `"regularity"` or `"boxlet"`.
+`"pattern_resonance"`, `"regularity"`, `"boxlet"`, or
+`"rotation_sense:<name>"` for each reference classified against.
+`cls.crosstab(rows, columns)` counts every combination of two schemes, e.g.
+co- and counter-rotating orbits in each family.
 
 ## Families
 
@@ -247,6 +251,11 @@ axis signs are fixed by `lanfear.ParticleSystem.orient_axes()` (+z along
 the pattern speed or net spin, +x along the net `L_x`). In a rotating
 figure, pattern-locked orbits are `LOCKED`, and non-loops that avoid the
 pattern-speed axis without going round it are `LIBRATING`.
+
+Separately, and only on request (`references=...`), every orbit can be
+labelled co- or counter-rotating relative to a chosen reference spin, such as
+the stars within some radius ([`lanfear.rotation_sense`](rotation_sense.md#module-lanfear.rotation_sense)). Each reference
+becomes a label scheme `"rotation_sense:<name>"`.
 
 In a rotating figure, orbits that go round the pattern-speed axis also get a
 *pattern resonance* ([`PatternResonance`](#class-patternresonance)) from
@@ -604,7 +613,7 @@ Draw one curve per class, with the bootstrap band if available.
 
 ### *class* OrbitClassification
 
-`OrbitClassification(labels, circulation, tube_axis, planarity, resonance, resonance_order, class_names=<factory>, radius=None, radius_orbit_averaged=None, ids=None, fundamentals=None, quantities=None, shape=None, boxlet_type=None, boxlet_plane=None, boxlet_elongation=None, boxlet_closed=None, second_resonance=None, sense=None, orientation=None, pattern_resonance=None, pattern_frequency_ratio=None, regularity=None, unresolved=None, pattern_speed_ratio=None, corotation_band=(0.5, inf), inner_outer_ratio=None, inner_outer_adaptive=False, family=None, family_names=None, condensed_levels=None)`
+`OrbitClassification(labels, circulation, tube_axis, planarity, resonance, resonance_order, class_names=<factory>, radius=None, radius_orbit_averaged=None, ids=None, fundamentals=None, quantities=None, shape=None, boxlet_type=None, boxlet_plane=None, boxlet_elongation=None, boxlet_closed=None, second_resonance=None, sense=None, orientation=None, pattern_resonance=None, pattern_frequency_ratio=None, regularity=None, unresolved=None, pattern_speed_ratio=None, corotation_band=(0.5, inf), inner_outer_ratio=None, inner_outer_adaptive=False, family=None, family_names=None, condensed_levels=None, rotation_senses=None, rotation_references=None, rotation_sense_thresholds=None)`
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -645,6 +654,9 @@ Result of [`classify_orbits()`](#classify_orbits) (all arrays indexed like the o
 | **family** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) family index from the family table (see [`assign_families()`](#assign_families)). |
 | **family_names** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Family index -> name for `family`. |
 | **condensed_levels** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | On a result of [`condense()`](#condense), the level each group was condensed to (`{"loop": ..., "box": ..., "pattern": ...}`); None otherwise. |
+| **rotation_senses** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Reference name -> (N,) `RotationSense` values, for the `references` given to [`classify_orbits()`](#classify_orbits); also selectable as the scheme `"rotation_sense:<name>"` (see [`view()`](#view)). None if no references were given. |
+| **rotation_references** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *,* *optional* | Reference name -> the reference used (`SpinReference` or `ProfileReference`). |
+| **rotation_sense_thresholds** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *,* *optional* | `(coherence_min, perpendicular)` used for `rotation_senses`. |
 
 
 
@@ -662,7 +674,7 @@ Every method that works on `labels` / `class_names`
 
 | Name | Type | Description |
 |---|---|---|
-| **scheme** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | `"class"` (the [`OrbitClass`](#class-orbitclass) labels; returns `self`), `"family"`, `"shape"`, `"sense"`, `"pattern_resonance"`, `"regularity"` or `"boxlet"`. |
+| **scheme** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | `"class"` (the [`OrbitClass`](#class-orbitclass) labels; returns `self`), `"family"`, `"shape"`, `"sense"`, `"pattern_resonance"`, `"regularity"`, `"boxlet"`, or `"rotation_sense:<name>"` for a reference given to [`classify_orbits()`](#classify_orbits) (see [`rotation_sense_schemes`](#property-rotation_sense_schemes--tuplestr-)). |
 
 * **Returns:**
   **view** – A copy whose `labels`/`class_names` are those of `scheme`.
@@ -670,6 +682,57 @@ Every method that works on `labels` / `class_names`
   [OrbitClassification](#class-orbitclassification)
 * **Raises:**
   [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `scheme` is unknown or was not recorded.
+
+
+#### *property* rotation_sense_schemes *: [Tuple](https://docs.python.org/3/library/typing.html#typing.Tuple)[[str](https://docs.python.org/3/builtins/stdtypes.html#str), ...]*
+
+The `"rotation_sense:<name>"` schemes available (see [`view()`](#view)).
+
+
+#### rotation_sense_names
+
+`rotation_sense_names(reference)`
+
+Per-orbit rotation-sense names relative to a reference.
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **reference** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | Name of a reference given to [`classify_orbits()`](#classify_orbits). |
+
+* **Returns:**
+  **names** – (N,) `"co"`, `"counter"`, `"perpendicular"`, `"none"` or
+  `"undefined"`.
+* **Return type:**
+  [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
+
+
+#### crosstab
+
+`crosstab(rows='family', columns='class', particles=None)`
+
+Counts (or masses) of every combination of two label schemes.
+
+For example, co- and counter-rotating orbits in each family:
+
+```default
+cls.crosstab("family", "rotation_sense:STAR_r<5")
+```
+
+**Parameters:**
+
+| Name | Type | Description |
+|---|---|---|
+| **rows** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Label schemes (see [`view()`](#view)). |
+| **columns** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Label schemes (see [`view()`](#view)). |
+| **particles** | *lanfear.ParticleSystem* *,* *optional* | If given, sum the masses of the particles matched by ID ([`particle_weights()`](#particle_weights)) instead of counting orbits. |
+
+* **Returns:**
+  **table** – Row name -> {column name -> count (int) or mass (float)}, with
+  only the combinations that occur.
+* **Return type:**
+  [dict](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
 
 #### *property* family_name_array *: [ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)*
@@ -1239,7 +1302,7 @@ another. Node heights are the family totals of each stage.
 
 ### classify_orbits
 
-`classify_orbits(results, circ_thresh=0.9, hole_thresh=0.03, freq_tol=0.01, amp_frac=0.05, resonance_max_order=5, resonance_tol=0.001, shared_line_tol=0.1, inner_outer_ratio=None, irregular_amp_frac=0.1, irregular_tol=0.02, irregular_max_order=6, diffusion_threshold=0.1, diffusion_drop=0.5, drop_binary_interacting=False, drop_runaways=True, pattern_lock_tol=0.001, libration_hole=0.1, winding_thresh=0.9, pattern_tol=1.0, pattern_cycles=3.0, resolution_cycles=3.0, corotation_band=(0.5, inf), family_table=(FamilyRule(name='unclassified', shape=(<OrbitShape.UNCLASSIFIED: 0>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='irregular', shape=None, boxlet=None, sense=None, resonance=None, regularity=(<Regularity.IRREGULAR: 2>, <Regularity.DIFFUSING: 3>)), FamilyRule(name='pattern_locked', shape=None, boxlet=None, sense=(<OrbitSense.LOCKED: 3>, ), resonance=None, regularity=None), FamilyRule(name='corotation_trapped', shape=None, boxlet=None, sense=(<OrbitSense.LIBRATING: 4>, ), resonance=(<PatternResonance.COROTATION: 2>, ), regularity=None), FamilyRule(name='x1', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.X1: 3>, ), regularity=None), FamilyRule(name='x2', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.X2: 4>, ), regularity=None), FamilyRule(name='x4', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.X4: 5>, ), regularity=None), FamilyRule(name='olr', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.OLR: 6>, ), regularity=None), FamilyRule(name='ultraharmonic', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.ULTRAHARMONIC: 7>, ), regularity=None), FamilyRule(name='banana', shape=None, boxlet=(<BoxletType.BANANA: 1>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='fish', shape=None, boxlet=(<BoxletType.FISH: 2>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='pretzel', shape=None, boxlet=(<BoxletType.PRETZEL: 3>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='planar_boxlet', shape=None, boxlet=(<BoxletType.PLANAR: 4>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='spatial_boxlet', shape=None, boxlet=(<BoxletType.SPATIAL: 5>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='librating', shape=None, boxlet=None, sense=(<OrbitSense.LIBRATING: 4>, ), resonance=None, regularity=None), FamilyRule(name='pibox', shape=(<OrbitShape.BOX: 1>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='prograde_short_axis_tube', shape=(<OrbitShape.SHORT_AXIS_TUBE: 2>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_short_axis_tube', shape=(<OrbitShape.SHORT_AXIS_TUBE: 2>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='prograde_inner_long_axis_tube', shape=(<OrbitShape.INNER_LONG_AXIS_TUBE: 3>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_inner_long_axis_tube', shape=(<OrbitShape.INNER_LONG_AXIS_TUBE: 3>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='prograde_outer_long_axis_tube', shape=(<OrbitShape.OUTER_LONG_AXIS_TUBE: 4>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_outer_long_axis_tube', shape=(<OrbitShape.OUTER_LONG_AXIS_TUBE: 4>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='prograde_intermediate_axis_tube', shape=(<OrbitShape.INTERMEDIATE_AXIS_TUBE: 5>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_intermediate_axis_tube', shape=(<OrbitShape.INTERMEDIATE_AXIS_TUBE: 5>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='prograde_rosette', shape=(<OrbitShape.ROSETTE: 6>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_rosette', shape=(<OrbitShape.ROSETTE: 6>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='no_sense_short_axis_tube', shape=(<OrbitShape.SHORT_AXIS_TUBE: 2>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='no_sense_inner_long_axis_tube', shape=(<OrbitShape.INNER_LONG_AXIS_TUBE: 3>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='no_sense_outer_long_axis_tube', shape=(<OrbitShape.OUTER_LONG_AXIS_TUBE: 4>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='no_sense_intermediate_axis_tube', shape=(<OrbitShape.INTERMEDIATE_AXIS_TUBE: 5>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='no_sense_rosette', shape=(<OrbitShape.ROSETTE: 6>, ), boxlet=None, sense=None, resonance=None, regularity=None)))`
+`classify_orbits(results, circ_thresh=0.9, hole_thresh=0.03, freq_tol=0.01, amp_frac=0.05, resonance_max_order=5, resonance_tol=0.001, shared_line_tol=0.1, inner_outer_ratio=None, irregular_amp_frac=0.1, irregular_tol=0.02, irregular_max_order=6, diffusion_threshold=0.1, diffusion_drop=0.5, drop_binary_interacting=False, drop_runaways=True, pattern_lock_tol=0.001, libration_hole=0.1, winding_thresh=0.9, pattern_tol=1.0, pattern_cycles=3.0, resolution_cycles=3.0, corotation_band=(0.5, inf), family_table=(FamilyRule(name='unclassified', shape=(<OrbitShape.UNCLASSIFIED: 0>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='irregular', shape=None, boxlet=None, sense=None, resonance=None, regularity=(<Regularity.IRREGULAR: 2>, <Regularity.DIFFUSING: 3>)), FamilyRule(name='pattern_locked', shape=None, boxlet=None, sense=(<OrbitSense.LOCKED: 3>, ), resonance=None, regularity=None), FamilyRule(name='corotation_trapped', shape=None, boxlet=None, sense=(<OrbitSense.LIBRATING: 4>, ), resonance=(<PatternResonance.COROTATION: 2>, ), regularity=None), FamilyRule(name='x1', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.X1: 3>, ), regularity=None), FamilyRule(name='x2', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.X2: 4>, ), regularity=None), FamilyRule(name='x4', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.X4: 5>, ), regularity=None), FamilyRule(name='olr', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.OLR: 6>, ), regularity=None), FamilyRule(name='ultraharmonic', shape=None, boxlet=None, sense=None, resonance=(<PatternResonance.ULTRAHARMONIC: 7>, ), regularity=None), FamilyRule(name='banana', shape=None, boxlet=(<BoxletType.BANANA: 1>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='fish', shape=None, boxlet=(<BoxletType.FISH: 2>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='pretzel', shape=None, boxlet=(<BoxletType.PRETZEL: 3>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='planar_boxlet', shape=None, boxlet=(<BoxletType.PLANAR: 4>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='spatial_boxlet', shape=None, boxlet=(<BoxletType.SPATIAL: 5>, ), sense=None, resonance=None, regularity=None), FamilyRule(name='librating', shape=None, boxlet=None, sense=(<OrbitSense.LIBRATING: 4>, ), resonance=None, regularity=None), FamilyRule(name='pibox', shape=(<OrbitShape.BOX: 1>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='prograde_short_axis_tube', shape=(<OrbitShape.SHORT_AXIS_TUBE: 2>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_short_axis_tube', shape=(<OrbitShape.SHORT_AXIS_TUBE: 2>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='prograde_inner_long_axis_tube', shape=(<OrbitShape.INNER_LONG_AXIS_TUBE: 3>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_inner_long_axis_tube', shape=(<OrbitShape.INNER_LONG_AXIS_TUBE: 3>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='prograde_outer_long_axis_tube', shape=(<OrbitShape.OUTER_LONG_AXIS_TUBE: 4>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_outer_long_axis_tube', shape=(<OrbitShape.OUTER_LONG_AXIS_TUBE: 4>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='prograde_intermediate_axis_tube', shape=(<OrbitShape.INTERMEDIATE_AXIS_TUBE: 5>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_intermediate_axis_tube', shape=(<OrbitShape.INTERMEDIATE_AXIS_TUBE: 5>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='prograde_rosette', shape=(<OrbitShape.ROSETTE: 6>, ), boxlet=None, sense=(<OrbitSense.PROGRADE: 1>, ), resonance=None, regularity=None), FamilyRule(name='retrograde_rosette', shape=(<OrbitShape.ROSETTE: 6>, ), boxlet=None, sense=(<OrbitSense.RETROGRADE: 2>, ), resonance=None, regularity=None), FamilyRule(name='no_sense_short_axis_tube', shape=(<OrbitShape.SHORT_AXIS_TUBE: 2>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='no_sense_inner_long_axis_tube', shape=(<OrbitShape.INNER_LONG_AXIS_TUBE: 3>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='no_sense_outer_long_axis_tube', shape=(<OrbitShape.OUTER_LONG_AXIS_TUBE: 4>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='no_sense_intermediate_axis_tube', shape=(<OrbitShape.INTERMEDIATE_AXIS_TUBE: 5>, ), boxlet=None, sense=None, resonance=None, regularity=None), FamilyRule(name='no_sense_rosette', shape=(<OrbitShape.ROSETTE: 6>, ), boxlet=None, sense=None, resonance=None, regularity=None)), references=None, coherence_min=0.2, perpendicular=0.5)`
 
 Classify the orbits in an `OrbitResults`.
 
@@ -1271,6 +1334,9 @@ Classify the orbits in an `OrbitResults`.
 | **resolution_cycles** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Minimum cycles in the window of every frequency an orbit’s labels depend on; orbits with fewer are flagged `OrbitClassification.unresolved` (default 3). |
 | **corotation_band** | [*tuple*](https://docs.python.org/3/builtins/stdtypes.html#tuple) *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `(low, high)` range of each orbit’s `epsilon = \|Omega_p\| / \|Omega_phi\|` flagged by [`OrbitClassification.near_corotation`](#property-near_corotation--ndarray) (default `DEFAULT_COROTATION_BAND`, at or beyond corotation). Ignored for a static figure. |
 | **family_table** | *sequence* *of* [*FamilyRule*](#class-familyrule) *,* *optional* | Ordered rules naming each orbit’s family from its labels (default `FAMILY_TABLE`; see [`assign_families()`](#assign_families)). |
+| **references** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *lanfear.SpinReference* *,* *lanfear.ProfileReference* *or* *sequence* *of* *them* *,* *optional* | Rotation-sense references to label every orbit against (see `OrbitResults.rotation_sense()`): names of references stored on `results`, reference objects in its frame, or `"all"` for every stored one. Each becomes a scheme `"rotation_sense:<name>"` and adds `"reference_cosine:<name>"` and `"circulation_coherence"` to `OrbitClassification.quantities`. None (default) adds nothing and leaves every other label unchanged. |
+| **coherence_min** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Coherence below which an orbit has no net circulation (default `DEFAULT_COHERENCE_MIN`). |
+| **perpendicular** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *None* *,* *optional* | `\|cos theta\|` below which an orbit is perpendicular to a reference (default `DEFAULT_PERPENDICULAR`); None disables the class. |
 
 * **Returns:**
   **classification** – Per-orbit family labels and the diagnostic quantities used to derive

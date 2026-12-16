@@ -3,7 +3,7 @@
 `Potential`, `DiscPotential` and `MultiComponentPotential` share a common
 interface – unit handling (`to_ho_state`, `period_to_physical`), black-hole
 bookkeeping (`add_black_hole`, `n_black_holes`, and the `binary`
-properties of a two-BH snapshot, see [`lanfear.binary`](#module-lanfear.binary)), evaluation (`potential`,
+properties of the snapshot’s BH pair, see [`lanfear.binary`](#module-lanfear.binary)), evaluation (`potential`,
 `acceleration`, `core` for the orbit drivers), `validate` and
 `plot_potential_plane` – implemented once and listed below on each class.
 
@@ -148,7 +148,7 @@ Build the analytical potential from a prepared ParticleSystem.
 | **l_max** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Angular (spherical-harmonic) truncation order of the HO expansion. |
 | **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in units of the scale radius. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
-| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent a snapshot holding two BHs (see [`lanfear.binary.resolve_binary_treatment()`](#resolve_binary_treatment)). `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
+| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent the snapshot’s BH pair: its two BHs, or the two central ones if it holds more (see [`lanfear.binary.binary_properties()`](#binary_properties)); any other BH is attached as its own point mass. `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
 
 * **Returns:**
   **potential** – The analytical potential with any black holes re-attached.
@@ -484,7 +484,7 @@ Build the disc potential from a prepared ParticleSystem.
 | **rcond** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Eigenvalue-truncation level of the (ill-conditioned) Gram solve: smaller keeps more basis modes (better fit, less stable), larger is smoother/more robust. |
 | **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in scale-radius units. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
-| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent a snapshot holding two BHs (see [`lanfear.binary.resolve_binary_treatment()`](#resolve_binary_treatment)). `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
+| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent the snapshot’s BH pair: its two BHs, or the two central ones if it holds more (see [`lanfear.binary.binary_properties()`](#binary_properties)); any other BH is attached as its own point mass. `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
 
 * **Returns:**
   **potential** – The disc potential with any black holes re-attached.
@@ -890,7 +890,7 @@ Fit one component per species and superpose them.
 | **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in composite length-unit units. Black holes are attached once, at the composite level, not per-component. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 | **length_unit** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Physical length used as the shared HO length unit. Defaults to the Hernquist-style scale radius (`r_half / (1 + sqrt(2))`, see `ParticleSystem.estimate_scale_radius()`) of every species’ field particles combined – the same convention each individual component uses for its own scale radius, so a single-species system reduces exactly to that component’s own result. |
-| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent a snapshot holding two BHs (see [`lanfear.binary.resolve_binary_treatment()`](#resolve_binary_treatment)). `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
+| **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent the snapshot’s BH pair: its two BHs, or the two central ones if it holds more (see [`lanfear.binary.binary_properties()`](#binary_properties)); any other BH is attached as its own point mass. `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
 
 * **Returns:**
   **potential** – The superposed potential with any black holes re-attached.
@@ -1149,9 +1149,9 @@ Convert physical positions/velocities to HO integration states.
 
 Supermassive black-hole (SMBH) binary diagnostics.
 
-A snapshot with two BH particles may hold a bound SMBH binary. How the binary is
-represented in the analytical potential depends on how compact it is compared
-with its sphere of influence:
+A snapshot with two BH particles, or with more of which exactly two are central,
+may hold a bound SMBH binary. How the binary is represented in the analytical
+potential depends on how compact it is compared with its sphere of influence:
 
 * A binary with semimajor axis `a` smaller than its influence radius
   `r_infl` orbits much faster than any field orbit outside it, which sees a
@@ -1215,9 +1215,9 @@ velocity-dispersion estimate. Every field (non-BH) species contributes.
 
 ### *class* BinaryProperties
 
-`BinaryProperties(masses, positions, velocities, separation, semimajor_axis, eccentricity, influence_radius)`
+`BinaryProperties(masses, positions, velocities, separation, semimajor_axis, eccentricity, influence_radius, indices)`
 
-Orbital state of a two-BH system at the snapshot.
+Orbital state of a pair of BHs at the snapshot.
 
 **Parameters:**
 
@@ -1230,6 +1230,7 @@ Orbital state of a two-BH system at the snapshot.
 | **semimajor_axis** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Semimajor axis of the relative (Keplerian) orbit, from the two-body energy; `inf` if the pair is unbound. |
 | **eccentricity** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Eccentricity of the relative orbit (> 1 if unbound). |
 | **influence_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Radius enclosing twice the binary mass in field particles, measured from the binary’s centre of mass (see [`influence_radius()`](#influence_radius)). |
+| **indices** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (2,) positions of the pair in the system’s `black_holes`. |
 
 
 
@@ -1280,7 +1281,14 @@ two BHs by one point mass: `a < r_infl`.
 
 `binary_properties(particles, G=43009.1, influence_mass_factor=2.0)`
 
-Orbital elements and influence radius of a two-BH snapshot.
+Orbital elements and influence radius of the snapshot’s BH pair.
+
+If the system holds exactly two BHs they are the pair, wherever they are.
+If it holds more, the pair is the two *central* BHs: those in the shrinking
+sphere holding 10% of all particles, the same selection
+`ParticleSystem.recentre()` centres on. Other BHs (e.g. wandering, or in
+a satellite) are not part of the binary. There is no pair if the number of
+central BHs is not two.
 
 The relative orbit is treated as an isolated Keplerian two-body problem
 (the field’s contribution to the pair’s relative motion is neglected,
@@ -1295,8 +1303,7 @@ which is accurate for a bound binary, whose enclosed field mass is small).
 | **influence_mass_factor** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Passed to [`influence_radius()`](#influence_radius) as `mass_factor`. |
 
 * **Returns:**
-  **binary** – The binary’s properties, or None unless the system holds exactly two
-  BH particles.
+  **binary** – The pair’s properties, or None if the system holds no such pair.
 * **Return type:**
   [BinaryProperties](#class-binaryproperties) or None
 
@@ -1305,17 +1312,17 @@ which is accurate for a bound binary, whose enclosed field mass is small).
 
 `resolve_binary_treatment(binary, binary_treatment)`
 
-Decide whether a two-BH system is attached as one combined point mass.
+Decide whether a BH pair is attached as one combined point mass.
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **binary** | [*BinaryProperties*](#class-binaryproperties) *or* *None* | The binary (None unless the snapshot holds exactly two BHs). |
+| **binary** | [*BinaryProperties*](#class-binaryproperties) *or* *None* | The pair found by [`binary_properties()`](#binary_properties), or None. |
 | **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* | `"auto"` combines the pair only when it is a bound binary with `a < r_infl` ([`BinaryProperties.compact`](#property-compact--bool)); `"point"` always combines it; `"separate"` never does. |
 
 * **Returns:**
-  **combine** – True if the two BHs should be attached as one point mass at their
+  **combine** – True if the pair should be attached as one point mass at its
   centre of mass.
 * **Return type:**
   [bool](https://docs.python.org/3/builtins/functions.html#bool)

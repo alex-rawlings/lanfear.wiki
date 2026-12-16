@@ -527,14 +527,35 @@ Shift positions/velocities so the chosen centre is the origin.
 
 Modifies the system in place, including `frame`.
 
+The black-hole selections only consider the central black holes: the
+shrinking-sphere method is run on all particles until the sphere holds
+10% of them, and black holes outside that sphere (e.g. wandering, or
+in a satellite) are ignored.
+
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **on** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | How to define the centre: `"shrinking_sphere"` (the shrinking- sphere centre of the field particles; see [`shrinking_sphere_centre()`](#shrinking_sphere_centre)), `"field"` (field COM), `"bh_all"` (COM of all black holes, the default), `"bh_massive"` (the most massive black hole; ties go to the first in particle order), or a species label such as `"STAR"`. Systems with no BH particles must pass an explicit alternative (e.g. `"shrinking_sphere"`) rather than relying on the default. |
+| **on** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* |  |
 
+
+  How to define the centre:
+  - `"bh_all"` (default): COM of the central black holes. A
+    warning is logged if there are more than two.
+  - `"bh_massive"`: the most massive central black hole; ties go
+    to the first in particle order.
+  - `"shrinking_sphere"`: the shrinking-sphere centre of the field
+    particles (see [`shrinking_sphere_centre()`](#shrinking_sphere_centre)).
+  - `"field"`: COM of the field particles.
+  - a species label such as `"STAR"`: COM of that species.
+    `"BH"` is the COM of every black hole, wherever it is.
+
+  Systems with no central black hole must pass an explicit
+  alternative (e.g. `"shrinking_sphere"`) rather than relying on
+  the default.
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If no particles match the requested centre selection.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If no particles match the requested centre selection, including
+      when a black-hole selection finds none in the central sphere.
 * **Return type:**
   None
 
@@ -781,12 +802,14 @@ default the pattern speed is estimated with
 
 | Name | Type | Description |
 |---|---|---|
-| **centre** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentre) (default `"bh_all"`; `"bh_massive"` centres on the most massive BH). |
+| **centre** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | How to define the centre, passed to [`recentre()`](#recentre) (default `"bh_all"`, the COM of the black holes in the central sphere holding 10% of the particles; `"bh_massive"` centres on the most massive of them). |
 | **check_figure_rotation** | [*bool*](https://docs.python.org/3/builtins/functions.html#bool) *,* *optional* | If True (default) and the resulting pattern speed is zero (so orbits will be integrated in a static potential), run [`detect_figure_rotation()`](#detect_figure_rotation) and log a warning if the figure nevertheless looks like it is tumbling. |
 | **pattern_speed** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* [*float*](https://docs.python.org/3/builtins/functions.html#float) *or* *array-like* *of* [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | `"estimate"` (default) to measure it with [`estimate_pattern_speed()`](#estimate_pattern_speed); `"none"` for a static figure; a number for rotation about the short axis, positive for rotation in the positive sense about the input frame’s +z; or a (3,) angular-velocity vector in the input frame. Physical units (velocity unit / length unit, e.g. km/s/kpc). A given value is rotated with the particles by [`align()`](#align) and [`orient_axes()`](#orient_axes) (so components may change sign), which keeps its sense relative to the matter: [`align()`](#align) picks the sign of each axis arbitrarily, so a value in the aligned frame would have an arbitrary sense. A number is kept exactly along the aligned short axis; a warning is logged if the input z axis is more than 60 degrees from it (the sense is then ill-defined). |
 | **orient** | *{"auto"* *,*  *"pattern"* *,*  *"spin"}* *or* *None* *,* *optional* | Reference passed to [`orient_axes()`](#orient_axes) (default `"auto"`: +z along the pattern speed if the figure rotates, else along the net spin). None leaves the axis signs arbitrary. |
 
 * **Raises:**
-  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `pattern_speed` is not one of the accepted forms.
+  [**ValueError**](https://docs.python.org/3/builtins/exceptions.html#ValueError) – If `pattern_speed` is not one of the accepted forms, or
+      [`recentre()`](#recentre) finds no particles for `centre` (e.g. no black
+      hole in the central sphere).
 * **Return type:**
   None

@@ -331,7 +331,7 @@ the potential is built from all of it. For example, to integrate only
 the stars inside `r`:
 
 ```default
-pot = lf.Potential.from_particles(ps)          # all particles
+pot = lf.SCFPotential.from_particles(ps)          # all particles
 inner = ps.select(ps.radius_mask(r))           # subset within r
 res = lf.analyse_family(pot, inner, family="STAR")
 ```

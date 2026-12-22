@@ -1434,7 +1434,7 @@ Collective under MPI: every rank must call it; `potential` and
 
 | Name | Type | Description |
 |---|---|---|
-| **potential** | [*Potential*](potentials.md#class-potential) *,* [*DiscPotential*](potentials.md#class-discpotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) | The potential, with `pattern_speed` and `pattern_speed_sigma` (set when the pattern speed was estimated by `lanfear.ParticleSystem.prepare()`). |
+| **potential** | [*SCFPotential*](potentials.md#class-scfpotential) *,* [*MiyamotoNagaiBasisPotential*](potentials.md#class-miyamotonagaibasispotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) | The potential, with `pattern_speed` and `pattern_speed_sigma` (set when the pattern speed was estimated by `lanfear.ParticleSystem.prepare()`). |
 | **particles** | *lanfear.ParticleSystem* | The prepared particle system. |
 | **family** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *or* *sequence* *of* [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Species to sample (see `lanfear.analyse_family()`). |
 | **n_sigma** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Size of the variation in units of the uncertainty (default 1). |

@@ -46,7 +46,7 @@ field (non-BH) particle.
   stellar halo in `"STAR"`) inflates it and pulls that component into the
   cylinder: give a disc-scale `z_max` explicitly then.
 - `"auto"` (default): cylindrical for families fitted with a disc basis in
-  `potential` (`disc_component` / `DiscPotential`), spherical otherwise.
+  `potential` (`mn_basis_component` / `MiyamotoNagaiBasisPotential`), spherical otherwise.
   It is decided from the fit only, never from the particles’ shape, and raises
   `ValueError` if there is no potential or the selected families mix disc and
   spheroidal fits.
@@ -436,7 +436,7 @@ Build the reference from `particles`.
 | Name | Type | Description |
 |---|---|---|
 | **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | The prepared particles, in the frame of the orbits. |
-| **potential** | [*Potential*](potentials.md#class-potential) *,* [*DiscPotential*](potentials.md#class-discpotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) *,* *optional* | Resolves `geometry="auto"`. |
+| **potential** | [*SCFPotential*](potentials.md#class-scfpotential) *,* [*MiyamotoNagaiBasisPotential*](potentials.md#class-miyamotonagaibasispotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) *,* *optional* | Resolves `geometry="auto"`. |
 
 * **Returns:**
   **reference** – The measured reference (a [`ProfileReference`](#class-profilereference) if
@@ -467,7 +467,7 @@ momentum about the origin.
 | **window** | *{"hard"* *,*  *"gaussian"}* *,* *optional* | `"hard"` (default) for the aperture above; `"gaussian"` weights every particle by `exp(-r^2 / (2 radius^2))` instead (spherical, no inner radius). |
 | **mask** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) extra boolean selection, combined with the others. Needs `name`. |
 | **name** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Label; generated from the selection if omitted. |
-| **potential** | [*Potential*](potentials.md#class-potential) *,* [*DiscPotential*](potentials.md#class-discpotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) *,* *optional* | Resolves `geometry="auto"`. |
+| **potential** | [*SCFPotential*](potentials.md#class-scfpotential) *,* [*MiyamotoNagaiBasisPotential*](potentials.md#class-miyamotonagaibasispotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) *,* *optional* | Resolves `geometry="auto"`. |
 | **significance** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | A net spin below this many times its uncertainty along the axis is flagged as not significant, with a warning (default 3). |
 | **max_iterations** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Iterations of the cylindrical aperture. |
 
@@ -592,7 +592,7 @@ counter-rotating core).
 | **z_max** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Half-height of the cylindrical selection. Defaults to 3 times the median `\|z\|` of the selection. |
 | **mask** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) *,* *optional* | (N,) extra boolean selection. Needs `name`. |
 | **name** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) *,* *optional* | Label; `"<family>_local"` if omitted. |
-| **potential** | [*Potential*](potentials.md#class-potential) *,* [*DiscPotential*](potentials.md#class-discpotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) *,* *optional* | Resolves `geometry="auto"`. |
+| **potential** | [*SCFPotential*](potentials.md#class-scfpotential) *,* [*MiyamotoNagaiBasisPotential*](potentials.md#class-miyamotonagaibasispotential) *or* [*MultiComponentPotential*](potentials.md#class-multicomponentpotential) *,* *optional* | Resolves `geometry="auto"`. |
 | **significance** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Threshold for each shell’s (and each orbit’s interpolated) significance (default 3). |
 | **max_iterations** | [*int*](https://docs.python.org/3/builtins/functions.html#int) *,* *optional* | Iterations of the cylindrical selection. |
 

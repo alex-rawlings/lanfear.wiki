@@ -1,6 +1,6 @@
 # Potentials
 
-`Potential`, `DiscPotential` and `MultiComponentPotential` share a common
+`SCFPotential`, `MiyamotoNagaiBasisPotential` and `MultiComponentPotential` share a common
 interface – unit handling (`to_ho_state`, `period_to_physical`), black-hole
 bookkeeping (`add_black_hole`, `n_black_holes`, and the `binary`
 properties of the snapshot’s BH pair, see [`lanfear.binary`](#module-lanfear.binary)), evaluation (`potential`,
@@ -10,16 +10,16 @@ properties of the snapshot’s BH pair, see [`lanfear.binary`](#module-lanfear.b
 
 High-level potential construction, unit handling, and validation.
 
-[`Potential`](#class-potential) wraps the C++ `lanfear._core.SCFPotential`. It takes a
+[`SCFPotential`](#class-scfpotential) wraps the C++ `lanfear._core.SCFPotential`. It takes a
 `ParticleSystem`, splits off the black hole(s), normalises the field
 particles into Hernquist-Ostriker (HO) units, builds the SCF expansion, and
 re-attaches each black hole as a softened point mass at its actual (possibly
 off-centre) position. A bound SMBH binary inside its sphere of influence is
 re-attached as one combined point mass at its centre of mass instead (see
 [`lanfear.binary`](#module-lanfear.binary) and the `binary_treatment` argument of
-[`Potential.from_particles()`](#classmethod-from_particles)).
+[`SCFPotential.from_particles()`](#classmethod-from_particles)).
 
-[`Potential.validate()`](#validate) compares the SCF potential with the
+[`SCFPotential.validate()`](#validate) compares the SCF potential with the
 direct-summation potential of the particles.
 
 
@@ -105,9 +105,9 @@ Plot the median validation error against `n_max` and `l_max`.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) of matplotlib.axes.Axes
 
 
-### *class* Potential
+### *class* SCFPotential
 
-`Potential(scf, scale_radius, field_mass, field_pos_ho, field_mass_ho, G=43009.1, n_max=None, l_max=None)`
+`SCFPotential(scf, scale_radius, field_mass, field_pos_ho, field_mass_ho, G=43009.1, n_max=None, l_max=None)`
 
 Bases: `_PotentialBase`
 
@@ -153,7 +153,7 @@ Build the analytical potential from a prepared ParticleSystem.
 * **Returns:**
   **potential** – The analytical potential with any black holes re-attached.
 * **Return type:**
-  [Potential](#class-potential)
+  [SCFPotential](#class-scfpotential)
 
 
 #### validate
@@ -254,7 +254,7 @@ The underlying picklable C++ potential (for the orbit drivers).
 * **Returns:**
   **core** – The wrapped C++ potential object.
 * **Return type:**
-  lanfear._core.SCFPotential, [DiscPotential](#class-discpotential) or CompositePotential
+  lanfear._core.SCFPotential, [MiyamotoNagaiBasisPotential](#class-miyamotonagaibasispotential) or CompositePotential
 
 
 #### *property* n_black_holes *: [int](https://docs.python.org/3/builtins/functions.html#int)*
@@ -400,29 +400,31 @@ Convert physical positions/velocities to HO integration states.
   [numpy.ndarray](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray)
 
 
-Disc-adapted basis-function potential for flattened systems.
+Miyamoto-Nagai basis-function potential for flattened, axisymmetric systems.
 
-Wraps `lanfear._core.DiscPotential` (a Miyamoto-Nagai basis). The field
+Wraps `lanfear._core.MiyamotoNagaiBasisPotential`. The field
 particles are expanded in a set of MN density-potential pairs of several radial
 and vertical scales; the (non-orthonormal) coefficients solve the Galerkin
 system `gram @ c = b` where `b` is the SCF particle sum and `gram` is the
 fixed basis Gram matrix. The black hole is re-attached as a softened point mass
 (a compact SMBH binary as one combined point mass, see [`lanfear.binary`](#module-lanfear.binary)),
-exactly as for the spheroidal `Potential`.
+exactly as for the spheroidal `SCFPotential`.
 
-Use this for strongly flattened / disc-like systems; use `Potential`
-(Hernquist-Ostriker) for spherical-ish ones.
+Use this for strongly flattened / disc-like systems; use
+`SCFPotential` (Hernquist-Ostriker) for spherical-ish ones. Every
+basis member is axisymmetric, so this potential cannot represent a bar or
+spiral arms.
 
 
-### *class* DiscPotential
+### *class* MiyamotoNagaiBasisPotential
 
-`DiscPotential(core, scale_radius, field_mass, field_pos_ho, field_mass_ho, gram, G=43009.1)`
+`MiyamotoNagaiBasisPotential(core, scale_radius, field_mass, field_pos_ho, field_mass_ho, gram, G=43009.1)`
 
 Bases: `_PotentialBase`
 
-Analytical disc potential (MN basis field + softened black holes).
+Miyamoto-Nagai basis potential (MN basis field + softened black holes).
 
-Wrap a built C++ disc potential and record its unit system.
+Wrap a built C++ Miyamoto-Nagai basis potential and record its unit system.
 
 Most callers should use [`from_particles()`](#classmethod-from_particles-1) rather than constructing
 this directly.
@@ -431,7 +433,7 @@ this directly.
 
 | Name | Type | Description |
 |---|---|---|
-| **core** | *lanfear._core.DiscPotential* | The built C++ disc-basis potential (coefficients already set). |
+| **core** | *lanfear._core.MiyamotoNagaiBasisPotential* | The built C++ disc-basis potential (coefficients already set). |
 | **scale_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Physical length used as the HO length unit. |
 | **field_mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | Total physical mass of the field particles; the HO mass unit. |
 | **field_pos_ho** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N, 3) field-particle positions in HO units (kept for validation). |
@@ -470,7 +472,7 @@ and a vertical scale becomes one basis member.
 
 `from_particles(particles, n_radial=8, n_vert=3, a_scales=None, b_scales=None, rcond=0.0001, bh_softening=0.001, G=43009.1, binary_treatment='auto')`
 
-Build the disc potential from a prepared ParticleSystem.
+Build the Miyamoto-Nagai basis potential from a prepared ParticleSystem.
 
 **Parameters:**
 
@@ -487,9 +489,9 @@ Build the disc potential from a prepared ParticleSystem.
 | **binary_treatment** | *{"auto"* *,*  *"point"* *,*  *"separate"}* *,* *optional* | How to represent the snapshot’s BH pair: its two BHs, or the two central ones if it holds more (see [`lanfear.binary.binary_properties()`](#binary_properties)); any other BH is attached as its own point mass. `"auto"` (default) attaches a bound binary whose semimajor axis is below its influence radius as one point mass at its centre of mass, and a wider pair as two separate softened masses; `"point"` and `"separate"` force either representation. A combined binary is softened with a softening length equal to its semimajor axis (not `bh_softening`). The binary’s properties are stored on `binary`. |
 
 * **Returns:**
-  **potential** – The disc potential with any black holes re-attached.
+  **potential** – The Miyamoto-Nagai basis potential with any black holes re-attached.
 * **Return type:**
-  [DiscPotential](#class-discpotential)
+  [MiyamotoNagaiBasisPotential](#class-miyamotonagaibasispotential)
 
 
 #### validate
@@ -559,7 +561,7 @@ The underlying picklable C++ potential (for the orbit drivers).
 * **Returns:**
   **core** – The wrapped C++ potential object.
 * **Return type:**
-  lanfear._core.SCFPotential, [DiscPotential](#class-discpotential) or CompositePotential
+  lanfear._core.SCFPotential, [MiyamotoNagaiBasisPotential](#class-miyamotonagaibasispotential) or CompositePotential
 
 
 #### *property* n_black_holes *: [int](https://docs.python.org/3/builtins/functions.html#int)*
@@ -743,13 +745,13 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 Which potential type (and build kwargs) to fit to one species.
 
 Not constructed directly; use [`scf_component()`](#scf_component) or
-[`disc_component()`](#disc_component).
+[`mn_basis_component()`](#mn_basis_component).
 
 **Parameters:**
 
 | Name | Type | Description |
 |---|---|---|
-| **builder** | [*type*](https://docs.python.org/3/builtins/functions.html#type) | `Potential` or `DiscPotential` – the class whose `from_particles` builds this component. |
+| **builder** | [*type*](https://docs.python.org/3/builtins/functions.html#type) | `SCFPotential` or `MiyamotoNagaiBasisPotential` – the class whose `from_particles` builds this component. |
 | **kwargs** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) | Keyword arguments forwarded to `builder.from_particles` (excluding `particles` and `G`, which [`MultiComponentPotential`](#class-multicomponentpotential) supplies itself). |
 
 
@@ -770,7 +772,7 @@ Fit this component to one species’ particles.
 * **Returns:**
   **component** – The fitted single-species potential.
 * **Return type:**
-  [Potential](#class-potential) or [DiscPotential](#class-discpotential)
+  [SCFPotential](#class-scfpotential) or [MiyamotoNagaiBasisPotential](#class-miyamotonagaibasispotential)
 
 
 ### scf_component
@@ -783,7 +785,7 @@ A Hernquist-Ostriker SCF component spec, for a spherical-ish species.
 
 | Name | Type | Description |
 |---|---|---|
-| **\*\*kwargs** |  | Forwarded to `Potential.from_particles()`; `n_max` and `l_max` are required – there is no default truncation order. |
+| **\*\*kwargs** |  | Forwarded to `SCFPotential.from_particles()`; `n_max` and `l_max` are required – there is no default truncation order. |
 
 * **Returns:**
   **spec** – Declarative spec for [`MultiComponentPotential.from_particles()`](#classmethod-from_particles-2).
@@ -793,9 +795,9 @@ A Hernquist-Ostriker SCF component spec, for a spherical-ish species.
   [**TypeError**](https://docs.python.org/3/builtins/exceptions.html#TypeError) – If `n_max` or `l_max` is not given.
 
 
-### disc_component
+### mn_basis_component
 
-`disc_component(**kwargs)`
+`mn_basis_component(**kwargs)`
 
 A Miyamoto-Nagai disc-basis component spec, for a flattened species.
 
@@ -803,7 +805,7 @@ A Miyamoto-Nagai disc-basis component spec, for a flattened species.
 
 | Name | Type | Description |
 |---|---|---|
-| **\*\*kwargs** |  | Forwarded to `DiscPotential.from_particles()` (e.g. `n_radial`, `n_vert`, or explicit `a_scales`/`b_scales`). |
+| **\*\*kwargs** |  | Forwarded to `MiyamotoNagaiBasisPotential.from_particles()` (e.g. `n_radial`, `n_vert`, or explicit `a_scales`/`b_scales`). |
 
 * **Returns:**
   **spec** – Declarative spec for [`MultiComponentPotential.from_particles()`](#classmethod-from_particles-2).
@@ -823,7 +825,7 @@ Provenance of one fitted species component.
 
 | Name | Type | Description |
 |---|---|---|
-| **kind** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | The component class name (`"Potential"` or `"DiscPotential"`). |
+| **kind** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | The component class name (`"SCFPotential"` or `"MiyamotoNagaiBasisPotential"`). |
 | **scale_radius** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | The component’s own (physical) scale radius. |
 | **field_mass** | [*float*](https://docs.python.org/3/builtins/functions.html#float) | The component’s own (physical) field mass. |
 | **n_particles** | [*int*](https://docs.python.org/3/builtins/functions.html#int) | Number of particles of this species that were fit. |
@@ -839,7 +841,7 @@ Bases: `_PotentialBase`
 Linear superposition of an independently-fit potential per species.
 
 Build with [`from_particles()`](#classmethod-from_particles-2), giving one [`ComponentSpec`](#class-componentspec) (see
-[`scf_component()`](#scf_component)/[`disc_component()`](#disc_component)) per particle species present
+[`scf_component()`](#scf_component)/[`mn_basis_component()`](#mn_basis_component)) per particle species present
 in the snapshot; there is no default type. The result works like any
 single-component potential throughout lanfear.
 
@@ -849,7 +851,7 @@ single-component potential throughout lanfear.
 pot = lf.MultiComponentPotential.from_particles(
     ps,
     components={
-        "STAR": lf.disc_component(n_radial=8, n_vert=3),
+        "STAR": lf.mn_basis_component(n_radial=8, n_vert=3),
         "DM": lf.scf_component(n_max=18, l_max=7),
     },
 )
@@ -871,7 +873,7 @@ constructing this directly.
 | **field_mass_ho** | [*numpy.ndarray*](https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray) | (N,) every species’ field-particle masses, in the composite’s HO units (kept for validation). |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system. |
 | **components** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *of* *str to ComponentInfo* | Per-species build provenance, for introspection/logging. |
-| **sub_potentials** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *of* *str to* *(*[*Potential*](#class-potential) *or* [*DiscPotential*](#class-discpotential) *)* | The fitted per-species potentials, kept so [`validate_component()`](#validate_component) can delegate to each one’s own `validate()`. |
+| **sub_potentials** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *of* *str to* *(*[*SCFPotential*](#class-scfpotential) *or* [*MiyamotoNagaiBasisPotential*](#class-miyamotonagaibasispotential) *)* | The fitted per-species potentials, kept so [`validate_component()`](#validate_component) can delegate to each one’s own `validate()`. |
 
 
 
@@ -886,7 +888,7 @@ Fit one component per species and superpose them.
 | Name | Type | Description |
 |---|---|---|
 | **particles** | [*ParticleSystem*](particle_system.md#class-particlesystem) | A system that has already been `prepare()`d (recentred, aligned, pattern speed estimated). Its own `scale_radius` is not used – each component estimates its own from its species subset. Its `pattern_speed` (estimated from every species together) is inherited as the composite’s [`pattern_speed`](#property-pattern_speed--ndarray-2): all components rotate together as one figure. |
-| **components** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *of* *str to ComponentSpec* | One [`scf_component()`](#scf_component)/[`disc_component()`](#disc_component) per species present in `particles.field`. Every present species must have an entry, and every entry must match a present species – there is no default potential type. |
+| **components** | [*dict*](https://docs.python.org/3/builtins/stdtypes.html#dict) *of* *str to ComponentSpec* | One [`scf_component()`](#scf_component)/[`mn_basis_component()`](#mn_basis_component) per species present in `particles.field`. Every present species must have an entry, and every entry must match a present species – there is no default potential type. |
 | **bh_softening** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Spline (Gadget4) softening length for each separately attached black hole, in composite length-unit units. Black holes are attached once, at the composite level, not per-component. A combined SMBH binary (see `binary_treatment`) is softened with its semimajor axis instead. |
 | **G** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Gravitational constant in the physical unit system (default Gadget). |
 | **length_unit** | [*float*](https://docs.python.org/3/builtins/functions.html#float) *,* *optional* | Physical length used as the shared HO length unit. Defaults to the Hernquist-style scale radius (`r_half / (1 + sqrt(2))`, see `ParticleSystem.estimate_scale_radius()`) of every species’ field particles combined – the same convention each individual component uses for its own scale radius, so a single-species system reduces exactly to that component’s own result. |
@@ -948,7 +950,7 @@ useful for diagnosing which component is driving a poor composite fit
 | Name | Type | Description |
 |---|---|---|
 | **label** | [*str*](https://docs.python.org/3/builtins/stdtypes.html#str) | Species label (a key of the `components` dict passed to [`from_particles()`](#classmethod-from_particles-2)). |
-| **\*\*kwargs** |  | Passed through to that component’s `validate()` (`Potential.validate` or `DiscPotential.validate`, depending on which basis was used). |
+| **\*\*kwargs** |  | Passed through to that component’s `validate()` (`SCFPotential.validate` or `MiyamotoNagaiBasisPotential.validate`, depending on which basis was used). |
 
 * **Returns:**
   **result** – That component’s own per-point/shell and aggregate relative errors.
@@ -1001,7 +1003,7 @@ The underlying picklable C++ potential (for the orbit drivers).
 * **Returns:**
   **core** – The wrapped C++ potential object.
 * **Return type:**
-  lanfear._core.SCFPotential, [DiscPotential](#class-discpotential) or CompositePotential
+  lanfear._core.SCFPotential, [MiyamotoNagaiBasisPotential](#class-miyamotonagaibasispotential) or CompositePotential
 
 
 #### *property* n_black_holes *: [int](https://docs.python.org/3/builtins/functions.html#int)*
